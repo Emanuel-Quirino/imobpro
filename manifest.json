@@ -1,7 +1,7 @@
 {
-  "name": "ImobPro EQ V3.0 — Emanuel Quirino | CRM & Gestão Imobiliária",
+  "name": "ImobPro EQ V3.1 — Emanuel Quirino | CRM & Gestão Imobiliária",
   "short_name": "ImobPro EQ",
-  "description": "PWA Offline-First V3.0: Captação, Match de Compradores, Assinatura Tripla, Recebíveis/Repasses CRECI-MG e Drive 4 Níveis",
+  "description": "PWA Offline-First V3.1: Captação, Match de Compradores, Assinatura Tripla, Recebíveis/Repasses CRECI-MG e Drive 4 Níveis",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

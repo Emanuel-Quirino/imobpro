@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>ImobPro EQ V3.0 — Emanuel Quirino | Gestão & Inteligência Imobiliária</title>
+  <title>ImobPro EQ V3.1 — Emanuel Quirino | Gestão & Inteligência Imobiliária</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -101,7 +101,7 @@
       box-shadow: var(--shadow);
     }
     .topbar-inner {
-      max-width: 1260px;
+      max-width: 1280px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -121,7 +121,7 @@
       flex-shrink: 0;
     }
     .brand-title { font-weight: 900; font-size: 1.02rem; letter-spacing: -0.02em; }
-    .brand-sub { font-size: 0.72rem; color: var(--text-muted); max-width: 540px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 0.72rem; color: var(--text-muted); max-width: 650px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* Seletor de Imóvel */
     .prop-bar-wrap {
@@ -218,26 +218,45 @@
     }
 
     .nav-wrap {
-      max-width: 1260px;
+      max-width: 1280px;
       margin: 7px auto 0;
       padding: 6px 0 8px;
       border-top: 1px solid var(--border);
     }
     .nav-tabs {
-      display: flex; gap: 7px;
-      overflow-x: auto; scrollbar-width: none;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
       justify-content: center;
+      align-items: center;
     }
-    @media (max-width: 960px) { .nav-tabs { justify-content: flex-start; } }
-    .nav-tabs::-webkit-scrollbar { display: none; }
+    @media (max-width: 880px) {
+      .nav-tabs {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 2px 2px 4px;
+      }
+      .nav-tabs::-webkit-scrollbar { display: none; }
+    }
     .tab-btn {
       background: var(--bg-card);
       color: var(--text-muted);
       border: 1px solid var(--border);
-      padding: 7px 13px;
+      padding: 7px 11px;
       border-radius: 10px;
-      font-weight: 700; font-size: 0.82rem;
-      white-space: nowrap; cursor: pointer;
+      font-weight: 700;
+      font-size: 0.79rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover:not(.active) {
+      border-color: var(--accent);
+      color: var(--text-main);
     }
     .tab-btn.active {
       background: var(--accent);
@@ -245,7 +264,7 @@
       border-color: var(--accent);
     }
 
-    .container { max-width: 1260px; margin: 14px auto; padding: 0 16px; }
+    .container { max-width: 1280px; margin: 14px auto; padding: 0 16px; }
     .grid { display: grid; gap: 15px; }
     .grid-2 { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
     .grid-2-fixed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -314,7 +333,7 @@
     .btn-blue { background: var(--blue-soft); color: var(--blue-text); border-color: var(--blue); }
     .btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
 
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.71rem; font-weight: 700; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.71rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
     .badge-teal { background: var(--accent-soft); color: var(--accent-text); }
     .badge-blue { background: var(--blue-soft); color: var(--blue-text); }
     .badge-amber { background: var(--gold-soft); color: var(--gold-text); }
@@ -415,9 +434,12 @@
     }
     .readiness-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 7px;
       margin-bottom: 10px;
+    }
+    @media (max-width: 640px) {
+      .readiness-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .readiness-chip {
       display: flex;
@@ -457,7 +479,7 @@
     }
 
     .site-credits-footer {
-      max-width: 1260px; margin: 22px auto 12px; padding: 12px 16px;
+      max-width: 1280px; margin: 22px auto 12px; padding: 12px 16px;
       border-top: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-muted);
@@ -470,7 +492,7 @@
       box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
     }
     .field-action-inner {
-      max-width: 1260px; margin: 0 auto;
+      max-width: 1280px; margin: 0 auto;
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; flex-wrap: wrap;
     }
@@ -646,7 +668,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ImobPro <span style="color:var(--gold)">EQ</span> <small style="font-size:0.68rem; color:var(--accent-text); font-weight:800;">V3.0</small></div>
+          <div class="brand-title">ImobPro <span style="color:var(--gold)">EQ</span> <small style="font-size:0.68rem; color:var(--accent-text); font-weight:800;">V3.1</small></div>
           <div class="brand-sub" id="headerBrokerSub">Corretor Emanuel Quirino • Governador Valadares/MG & Brasil</div>
         </div>
       </div>
@@ -673,11 +695,11 @@
       <div class="nav-tabs" id="navTabs">
         <button type="button" class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Painel & Funil</button>
         <button type="button" class="tab-btn" data-tab="capture" onclick="switchTab('capture')">📋 Captação & GPS</button>
-        <button type="button" class="tab-btn" data-tab="pricing" onclick="switchTab('pricing')">💰 Calculadoras & Custos</button>
+        <button type="button" class="tab-btn" data-tab="pricing" onclick="switchTab('pricing')">💰 Calculadoras</button>
         <button type="button" class="tab-btn" data-tab="buyers" onclick="switchTab('buyers')">👥 Compradores & Match</button>
-        <button type="button" class="tab-btn" data-tab="duediligence" onclick="switchTab('duediligence')">🛡️ Due Diligence & Leis</button>
-        <button type="button" class="tab-btn" data-tab="docs" onclick="switchTab('docs')">✍️ Termos & Assinatura</button>
-        <button type="button" class="tab-btn" data-tab="finance" onclick="switchTab('finance')">💵 Comissões & Repasses</button>
+        <button type="button" class="tab-btn" data-tab="duediligence" onclick="switchTab('duediligence')">🛡️ Due Diligence</button>
+        <button type="button" class="tab-btn" data-tab="docs" onclick="switchTab('docs')">✍️ Termos & PDFs</button>
+        <button type="button" class="tab-btn" data-tab="finance" onclick="switchTab('finance')">💵 Comissões</button>
         <button type="button" class="tab-btn" data-tab="cloud" onclick="switchTab('cloud')">☁️ Nuvem Google</button>
       </div>
     </div>
@@ -780,8 +802,8 @@
             <!-- NOVO V2.1: Checklist de Prontidão dos Painéis p/ PDF + Radar de Visitas & Follow-ups -->
             <div class="radar-panel">
               <div class="radar-title">
-                <span>🎯 Prontidão dos Painéis p/ Gerar PDFs (Toque p/ Completar)</span>
-                <span class="badge badge-teal" id="pdfReadyPctBadge">0/5 Prontos</span>
+                <span>🎯 Prontidão p/ PDFs (Toque p/ Completar)</span>
+                <span class="badge badge-teal" id="pdfReadyPctBadge">0/6 Prontos</span>
               </div>
               <div class="readiness-grid" id="pdfReadinessGrid"></div>
 
@@ -1587,7 +1609,7 @@
   </main>
 
   <footer class="site-credits-footer">
-    <div><strong>Corretor Emanuel Quirino</strong> — ImobPro EQ V3.0 • Todos os direitos reservados.</div>
+    <div><strong>Corretor Emanuel Quirino</strong> — ImobPro EQ V3.1 • Todos os direitos reservados.</div>
     <div>🏛️ Lei 6.530/78 • Código Civil Arts. 722–729 • Lei 8.245/91 • CRECI-MG • LGPD</div>
   </footer>
 
@@ -1714,6 +1736,6 @@
 
   <div class="toast" id="toastBox"></div>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

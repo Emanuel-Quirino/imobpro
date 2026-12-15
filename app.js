@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * IMOBPRO EQ V3.0 — EMANUEL QUIRINO | MOTOR PRINCIPAL (OFFLINE-FIRST PWA)
+ * IMOBPRO EQ V3.1 — EMANUEL QUIRINO | MOTOR PRINCIPAL (OFFLINE-FIRST PWA)
  * Compatível 100% com o cofre local V1 + Planilha/Drive/Agenda Google via POST
  * ============================================================================
  */
@@ -1363,7 +1363,11 @@ function switchTab(tabId) {
     sec.style.display = (sec.id === `tab-${tabId}`) ? "block" : "none";
   });
   document.querySelectorAll(".tab-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.tab === tabId);
+    const isAct = btn.dataset.tab === tabId;
+    btn.classList.toggle("active", isAct);
+    if (isAct && window.innerWidth <= 880 && btn.scrollIntoView) {
+      try { btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (_) {}
+    }
   });
   if (tabId === "cloud" && !isUnlocked) {
     openUnlockModal("Digite sua Senha Master para acessar a Nuvem Google e Backups.");
@@ -1377,7 +1381,7 @@ function syncHeaderOffset() {
   const hdr = document.getElementById("mainHeader");
   const bar = document.getElementById("fieldActionBar");
   if (hdr) document.body.style.paddingTop = (hdr.offsetHeight + 14) + "px";
-  if (bar) document.body.style.paddingBottom = (bar.offsetHeight + 20) + "px";
+  if (bar) document.body.style.paddingBottom = (bar.offsetHeight + 28) + "px";
 }
 
 function getBrokerCredentialLine() {
@@ -2816,7 +2820,7 @@ function exportPortfolioXLS() {
 let deferredInstallPrompt = null;
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=5").then(reg => { if (reg && reg.update) reg.update(); }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=6").then(reg => { if (reg && reg.update) reg.update(); }).catch(() => {});
   });
 }
 window.addEventListener("beforeinstallprompt", e => {
@@ -2903,6 +2907,11 @@ function renderDashboardRadarAndReadiness() {
       label: "5. Rubrica & Autorização",
       ok: Boolean(dg.authSigned && hasBrokerSig),
       action: "switchTab('docs')"
+    },
+    {
+      label: "6. Match & Recebíveis",
+      ok: Boolean((appVault.buyersList || []).length > 0),
+      action: "switchTab('buyers')"
     }
   ];
 
