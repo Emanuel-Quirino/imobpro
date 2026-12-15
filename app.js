@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * IMOBPRO EQ V2.2 — EMANUEL QUIRINO | MOTOR PRINCIPAL (OFFLINE-FIRST PWA)
+ * IMOBPRO EQ V3.0 — EMANUEL QUIRINO | MOTOR PRINCIPAL (OFFLINE-FIRST PWA)
  * Compatível 100% com o cofre local V1 + Planilha/Drive/Agenda Google via POST
  * ============================================================================
  */
@@ -201,6 +201,89 @@ function buildSampleProperty2() {
   };
 }
 
+
+function buildDefaultSampleBuyers() {
+  return [
+    {
+      id: "buy_001",
+      name: "Dr. Rafael Mendes (Exemplo)",
+      phone: "(33) 99911-2233",
+      doc: "123.456.789-00",
+      stage: "Qualificado",
+      purpose: "Venda",
+      types: "Apartamento",
+      city: "Governador Valadares",
+      neighborhoods: "Ilha dos Araújos, Nossa Senhora das Graças, Esplanada",
+      maxPrice: 600000,
+      downPayment: 140000,
+      needFinancing: "Sim",
+      minRooms: 3,
+      notes: "Crédito habitacional pré-aprovado + FGTS. Busca 3 quartos c/ suíte, sol da manhã e 2 vagas.",
+      createdAt: "15/12/2026"
+    },
+    {
+      id: "buy_002",
+      name: "Clínica Vida & Saúde Ltda (Exemplo)",
+      phone: "(33) 98844-5566",
+      doc: "12.345.678/0001-90",
+      stage: "Em Visitas",
+      purpose: "Venda",
+      types: "Casa",
+      city: "Governador Valadares",
+      neighborhoods: "Centro, Vila Bretas",
+      maxPrice: 700000,
+      downPayment: 700000,
+      needFinancing: "Não",
+      minRooms: 3,
+      notes: "Compra à vista com recursos próprios para sede própria no Centro (aceita imóvel pendente de averbação).",
+      createdAt: "15/12/2026"
+    }
+  ];
+}
+
+function buildDefaultSampleCommissions() {
+  return [
+    {
+      id: "fin_001",
+      propertyId: "cap_001",
+      propertyCode: "CAP-001",
+      dealLabel: "Dr. Rafael Mendes (Exemplo)",
+      closedValue: 590000,
+      commPct: 6,
+      mySharePct: 50,
+      installmentLabel: "1/2 • Sinal / Assinatura CCV (50%)",
+      milestone: "📝 Sinal / Assinatura Contrato",
+      dueDate: "2026-12-20",
+      grossVal: 17700,
+      partnerVal: 8850,
+      partnerName: "Imobiliária Supervisora — CRECI-MG",
+      partnerPaid: false,
+      myNetVal: 8850,
+      received: true,
+      receivedAt: "15/12/2026"
+    },
+    {
+      id: "fin_002",
+      propertyId: "cap_001",
+      propertyCode: "CAP-001",
+      dealLabel: "Dr. Rafael Mendes (Exemplo)",
+      closedValue: 590000,
+      commPct: 6,
+      mySharePct: 50,
+      installmentLabel: "2/2 • Liberação Financiamento Banco + Registro RI (50%)",
+      milestone: "🏛️ Registro Cartório RI (FGTS/Banco)",
+      dueDate: "2027-02-05",
+      grossVal: 17700,
+      partnerVal: 8850,
+      partnerName: "Imobiliária Supervisora — CRECI-MG",
+      partnerPaid: false,
+      myNetVal: 8850,
+      received: false,
+      receivedAt: ""
+    }
+  ];
+}
+
 const DEFAULT_VAULT = {
   activeTab: "dashboard",
   activeChecklistCat: "ALL",
@@ -222,7 +305,9 @@ const DEFAULT_VAULT = {
   propertiesVault: {
     "cap_001": buildSampleProperty1(),
     "cap_002": buildSampleProperty2()
-  }
+  },
+  buyersList: buildDefaultSampleBuyers(),
+  commissionInstallments: buildDefaultSampleCommissions()
 };
 
 let appVault = loadAppVault();
@@ -232,6 +317,7 @@ let pendingMasterAction = null;
 let charts = {};
 let sigPads = {};
 let lastFinShareText = "";
+let activeFullscreenTargetId = "sigClientCanvas";
 
 function loadAppVault() {
   try {
@@ -263,6 +349,8 @@ function loadAppVault() {
               : d.replace(/^(\d{2})(\d{4})(\d{4})$/, "($1) $2-$3");
           }
         });
+        if (!Array.isArray(parsed.buyersList)) parsed.buyersList = buildDefaultSampleBuyers();
+        if (!Array.isArray(parsed.commissionInstallments)) parsed.commissionInstallments = buildDefaultSampleCommissions();
         return Object.assign({}, DEFAULT_VAULT, parsed);
       }
     }
@@ -666,6 +754,7 @@ async function updateMediaTag(itemId, newTag) {
   found.tagLabel = newTag;
   await saveMediaItemIDB(found);
   checkAddressNumberWarning();
+  renderPropertyReverseMatches();
   renderLocalMediaGallery();
 }
 
@@ -1310,8 +1399,10 @@ function renderAll() {
   renderDashboardTab();
   renderCaptureTab();
   renderPricingTab();
+  renderBuyersTab();
   renderDueDiligenceTab();
   renderDocsTab();
+  renderFinanceTab();
   renderCloudTab();
   applyLockUI();
 }
@@ -1359,7 +1450,7 @@ function renderDashboardTab() {
     <div class="kpi-box"><div class="kpi-label">🏢 VGV Total da Carteira</div><div class="kpi-val">${formatBRL(totalVgv)}</div><div class="kpi-sub">${recs.length} imóvel(is) sob gestão</div></div>
     <div class="kpi-box kpi-gold"><div class="kpi-label">💰 Sua Comissão Potencial</div><div class="kpi-val gold">${formatBRL(myNetPotential)}</div><div class="kpi-sub">Já descontando parcerias/imobiliária</div></div>
     <div class="kpi-box kpi-emerald"><div class="kpi-label">🟢 Aptos a Financiamento</div><div class="kpi-val emerald">${finAptos} / ${recs.length}</div><div class="kpi-sub">Matrícula + Habite-se averbados</div></div>
-    <div class="kpi-box"><div class="kpi-label">🚶 Visitas & Segurança</div><div class="kpi-val">${totalVisits} <small style="font-size:0.8rem">visita(s)</small></div><div class="kpi-sub">${isUnlocked ? "🔓 Modo Master Ativo" : "🔒 Carteira Protegida"}</div></div>
+    <div class="kpi-box"><div class="kpi-label">🎯 Compradores & Recebíveis</div><div class="kpi-val">${(appVault.buyersList || []).filter(x => x.stage !== "Fechado").length} <small style="font-size:0.78rem">lead(s) • ${countTotalPortfolioMatches()} match(es)</small></div><div class="kpi-sub">A receber: ${formatBRL(sumPendingNetCommissions())}</div></div>
   `;
 
   document.getElementById("portfolioQuickTable").innerHTML = recs.map(r => {
@@ -1501,6 +1592,7 @@ function renderCaptureTab() {
   `).join("");
 
   checkAddressNumberWarning();
+  renderPropertyReverseMatches();
   renderLocalMediaGallery();
 }
 
@@ -1970,24 +2062,33 @@ function initSignaturePad(canvasId, storageAutoSaveKey = null) {
 function resizeAllSigCanvases() { Object.values(sigPads).forEach(p => p.resize()); }
 function clearCanvas(id) { if (sigPads[id]) sigPads[id].clear(); }
 
-function openFullscreenSigModal() {
+function openFullscreenSigModal(targetCanvasId = "sigClientCanvas") {
+  activeFullscreenTargetId = targetCanvasId || "sigClientCanvas";
+  const titleEl = document.getElementById("fullscreenSigTitle");
+  if (titleEl) {
+    titleEl.textContent = activeFullscreenTargetId === "sigThirdCanvas"
+      ? "✒️ Assinatura em Tela Ampliada — 3º Signatário (Anuente / Testemunha)"
+      : "✒️ Assinatura em Tela Ampliada — 1º Signatário (Cliente Principal)";
+  }
   document.getElementById("modalFullscreenSig").classList.add("open");
   setTimeout(() => {
     if (!sigPads["sigFullscreenCanvas"]) initSignaturePad("sigFullscreenCanvas", null);
     else sigPads["sigFullscreenCanvas"].resize();
-    const existing = sigPads["sigClientCanvas"] ? sigPads["sigClientCanvas"].getDataUrl() : "";
+    sigPads["sigFullscreenCanvas"].clear();
+    const existing = sigPads[activeFullscreenTargetId] ? sigPads[activeFullscreenTargetId].getDataUrl() : "";
     if (existing) sigPads["sigFullscreenCanvas"].setFromDataUrl(existing);
   }, 60);
 }
 function closeFullscreenSigModal() { document.getElementById("modalFullscreenSig").classList.remove("open"); }
 function applyFullscreenSignature() {
   const data = sigPads["sigFullscreenCanvas"] ? sigPads["sigFullscreenCanvas"].getDataUrl() : "";
-  if (sigPads["sigClientCanvas"]) {
-    sigPads["sigClientCanvas"].resize();
-    sigPads["sigClientCanvas"].setFromDataUrl(data);
+  const targetPad = sigPads[activeFullscreenTargetId];
+  if (targetPad) {
+    targetPad.resize();
+    targetPad.setFromDataUrl(data);
   }
   closeFullscreenSigModal();
-  showToast("✒️ Assinatura aplicada no documento!");
+  showToast("✒️ Assinatura aplicada no quadro selecionado!");
 }
 
 function updateDocFormUI() {
@@ -2004,6 +2105,7 @@ function updateDocFormUI() {
   propOnly.style.display = (t === "proposta") ? "grid" : "none";
   ident.style.display = (t === "vitrine") ? "none" : "grid";
   sigSec.style.display = (t === "vitrine") ? "none" : "block";
+  updateSpouseQuickFillHint();
 
   if (lblName) {
     if (t === "autorizacao") lblName.textContent = "Signatário Opcional (Vazio = Usa Proprietário)";
@@ -2059,7 +2161,8 @@ async function stampSignatureAndPrint() {
 
   const clientSig = sigPads["sigClientCanvas"] ? sigPads["sigClientCanvas"].getDataUrl() : "";
   const brokerSig = sigPads["sigBrokerCanvas"] ? sigPads["sigBrokerCanvas"].getDataUrl() : "";
-  const docHash = await computeSHA256Short(`${docType}|${p.code}|${clientName}|${clientDoc}|${pr.askPrice}|${nowStr}`);
+  const thirdInfo = collectThirdSigContext();
+  const docHash = await computeSHA256Short(`${docType}|${p.code}|${clientName}|${clientDoc}|${thirdInfo.enabled ? (thirdInfo.role + ":" + thirdInfo.name + ":" + thirdInfo.doc) : "2SIG"}|${pr.askPrice}|${nowStr}`);
 
   if (docType === "autorizacao") {
     rec.signatures.authSignedAt = nowStr;
@@ -2084,28 +2187,38 @@ async function stampSignatureAndPrint() {
   persistVault();
   renderAll();
 
-  buildLegalPdfSheet({ docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, nowStr, docHash });
+  buildLegalPdfSheet({ docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, thirdInfo, nowStr, docHash });
   window.print();
 }
 
 function buildLegalPdfSheet(ctx) {
-  const { docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, nowStr, docHash } = ctx;
+  const { docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, thirdInfo, nowStr, docHash } = ctx;
   const p = rec.property;
   const pr = rec.pricing;
   const sheet = document.getElementById("pdfDocumentSheet");
   const excl = document.getElementById("docExclusivity").value;
+  const tInfo = thirdInfo || { enabled: false };
+
+  const thirdBoxHtml = tInfo.enabled ? `
+      <div class="pdf-sig-box">
+        ${tInfo.sigDataUrl ? `<img src="${tInfo.sigDataUrl}" class="pdf-sig-img" alt="Assinatura 3º Signatário" />` : `<div style="height:50px;"></div>`}
+        <div style="border-top:1px solid #334155; padding-top:4px; font-weight:800;">${escapeHtml(tInfo.name || "Anuente / Testemunha")}</div>
+        <div style="font-size:7.3pt; color:#0f766e; font-weight:700;">${escapeHtml(tInfo.role)}</div>
+        <div style="font-size:7.3pt; color:#475569;">CPF/Doc: ${escapeHtml(tInfo.doc || "Não informado")}</div>
+      </div>` : "";
 
   const sigBlockHtml = `
-    <div class="pdf-sig-grid">
+    <div class="pdf-sig-grid ${tInfo.enabled ? 'cols-3' : ''}">
       <div class="pdf-sig-box">
-        ${clientSig ? `<img src="${clientSig}" class="pdf-sig-img" alt="Assinatura Cliente" />` : `<div style="height:58px;"></div>`}
+        ${clientSig ? `<img src="${clientSig}" class="pdf-sig-img" alt="Assinatura Cliente" />` : `<div style="height:${tInfo.enabled ? '50px' : '58px'};"></div>`}
         <div style="border-top:1px solid #334155; padding-top:4px; font-weight:800;">${escapeHtml(clientName)}</div>
-        <div style="font-size:7.6pt; color:#475569;">CPF/CNPJ: ${escapeHtml(clientDoc)} ${clientPhone ? "• Tel: " + escapeHtml(clientPhone) : ""}</div>
+        <div style="font-size:7.4pt; color:#475569;">CPF/CNPJ: ${escapeHtml(clientDoc)} ${clientPhone ? "• Tel: " + escapeHtml(clientPhone) : ""}</div>
       </div>
+      ${thirdBoxHtml}
       <div class="pdf-sig-box">
-        ${brokerSig ? `<img src="${brokerSig}" class="pdf-sig-img" alt="Assinatura Corretor" />` : `<div style="height:58px;"></div>`}
+        ${brokerSig ? `<img src="${brokerSig}" class="pdf-sig-img" alt="Assinatura Corretor" />` : `<div style="height:${tInfo.enabled ? '50px' : '58px'};"></div>`}
         <div style="border-top:1px solid #334155; padding-top:4px; font-weight:800;">${escapeHtml(b.name)}</div>
-        <div style="font-size:7.6pt; color:#475569;">${escapeHtml(getBrokerCredentialLine())}</div>
+        <div style="font-size:7.4pt; color:#475569;">${escapeHtml(getBrokerCredentialLine())}</div>
       </div>
     </div>
     <div class="pdf-foot">
@@ -2531,7 +2644,7 @@ async function pushToCloudInternal(authKey, lockAfter = true) {
     const resp = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "push", masterKey: authKey, syncActiveDriveFolder: true, activePropertyId: appVault.activePropertyId, broker: appVault.broker, propertiesVault: appVault.propertiesVault }),
+      body: JSON.stringify({ action: "push", masterKey: authKey, syncActiveDriveFolder: true, activePropertyId: appVault.activePropertyId, broker: appVault.broker, propertiesVault: appVault.propertiesVault, buyersList: appVault.buyersList || [], commissionInstallments: appVault.commissionInstallments || [] }),
       redirect: "follow"
     });
     const rj = JSON.parse(await resp.text());
@@ -2578,6 +2691,8 @@ async function pullFromCloud(silent = false) {
       createManualSnapshot("Antes de Pull da Planilha", true);
       appVault.broker = Object.assign({}, appVault.broker, rj.data.broker || {});
       appVault.propertiesVault = rj.data.propertiesVault;
+      if (Array.isArray(rj.data.buyersList)) appVault.buyersList = rj.data.buyersList;
+      if (Array.isArray(rj.data.commissionInstallments)) appVault.commissionInstallments = rj.data.commissionInstallments;
       appVault.activePropertyId = rj.data.activePropertyId || Object.keys(appVault.propertiesVault)[0];
       appVault.localDirty = false;
       appVault.lastSyncLabel = "Carregado da Planilha em " + new Date().toLocaleString("pt-BR");
@@ -2624,7 +2739,7 @@ function triggerDownload(blob, filename) {
 }
 function exportFullVaultJSON() {
   if (!isUnlocked) return;
-  triggerDownload(new Blob([JSON.stringify({ app: "ImobPro_EmanuelQuirino_V2_2", exportedAt: new Date().toISOString(), vault: appVault }, null, 2)], { type: "application/json" }), `ImobPro-Carteira-Backup-${new Date().toISOString().slice(0, 10)}.json`);
+  triggerDownload(new Blob([JSON.stringify({ app: "ImobPro_EmanuelQuirino_V3_0", exportedAt: new Date().toISOString(), vault: appVault }, null, 2)], { type: "application/json" }), `ImobPro-Carteira-Backup-${new Date().toISOString().slice(0, 10)}.json`);
   showToast("📦 Backup .JSON completo exportado!");
 }
 function importFullVaultJSON(ev) {
@@ -2682,16 +2797,26 @@ function exportPortfolioXLS() {
       xml += `<Row><Cell><Data ss:Type="String">${escapeXml(r.property.code)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.date)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.kind)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.clientName)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.clientPhone)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.notes)}</Data></Cell></Row>`;
     });
   });
+  xml += `</Table></Worksheet>`;
+  xml += `<Worksheet ss:Name="Banco_Compradores"><Table><Row><Cell><Data ss:Type="String">Estágio</Data></Cell><Cell><Data ss:Type="String">Nome</Data></Cell><Cell><Data ss:Type="String">WhatsApp</Data></Cell><Cell><Data ss:Type="String">Finalidade</Data></Cell><Cell><Data ss:Type="String">Tipologia</Data></Cell><Cell><Data ss:Type="String">Cidade</Data></Cell><Cell><Data ss:Type="String">Bairros</Data></Cell><Cell><Data ss:Type="String">Teto Máx R$</Data></Cell><Cell><Data ss:Type="String">Entrada R$</Data></Cell><Cell><Data ss:Type="String">Financiamento</Data></Cell><Cell><Data ss:Type="String">Observações</Data></Cell></Row>`;
+  (appVault.buyersList || []).forEach(b => {
+    xml += `<Row><Cell><Data ss:Type="String">${escapeXml(b.stage)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(b.name)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(b.phone)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(b.purpose)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(b.types)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(b.city)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(b.neighborhoods)}</Data></Cell><Cell><Data ss:Type="Number">${Number(b.maxPrice) || 0}</Data></Cell><Cell><Data ss:Type="Number">${Number(b.downPayment) || 0}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(b.needFinancing)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(b.notes)}</Data></Cell></Row>`;
+  });
+  xml += `</Table></Worksheet>`;
+  xml += `<Worksheet ss:Name="Financeiro_Comissoes"><Table><Row><Cell><Data ss:Type="String">Imóvel</Data></Cell><Cell><Data ss:Type="String">Negócio/Cliente</Data></Cell><Cell><Data ss:Type="String">Parcela</Data></Cell><Cell><Data ss:Type="String">Marco Bancário</Data></Cell><Cell><Data ss:Type="String">Vencimento</Data></Cell><Cell><Data ss:Type="String">Bruto R$</Data></Cell><Cell><Data ss:Type="String">Repasse R$</Data></Cell><Cell><Data ss:Type="String">Parceiro</Data></Cell><Cell><Data ss:Type="String">Status Repasse</Data></Cell><Cell><Data ss:Type="String">Meu Líquido R$</Data></Cell><Cell><Data ss:Type="String">Status Recebimento</Data></Cell></Row>`;
+  (appVault.commissionInstallments || []).forEach(c => {
+    xml += `<Row><Cell><Data ss:Type="String">${escapeXml(c.propertyCode)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(c.dealLabel)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(c.installmentLabel)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(c.milestone)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(c.dueDate)}</Data></Cell><Cell><Data ss:Type="Number">${Number(c.grossVal) || 0}</Data></Cell><Cell><Data ss:Type="Number">${Number(c.partnerVal) || 0}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(c.partnerName)}</Data></Cell><Cell><Data ss:Type="String">${c.partnerPaid ? "PAGO" : "PENDENTE"}</Data></Cell><Cell><Data ss:Type="Number">${Number(c.myNetVal) || 0}</Data></Cell><Cell><Data ss:Type="String">${c.received ? "RECEBIDO" : "AGUARDANDO"}</Data></Cell></Row>`;
+  });
   xml += `</Table></Worksheet></Workbook>`;
-  triggerDownload(new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" }), `ImobPro-Relatorio-V2-${new Date().toISOString().slice(0, 10)}.xls`);
-  showToast("📗 Pasta .XLS (3 abas) exportada!");
+  triggerDownload(new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" }), `ImobPro-Relatorio-V3-${new Date().toISOString().slice(0, 10)}.xls`);
+  showToast("📗 Pasta .XLS (5 abas completas) exportada!");
 }
 
 // PWA & Boot
 let deferredInstallPrompt = null;
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=4").then(reg => { if (reg && reg.update) reg.update(); }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=5").then(reg => { if (reg && reg.update) reg.update(); }).catch(() => {});
   });
 }
 window.addEventListener("beforeinstallprompt", e => {
@@ -2721,7 +2846,10 @@ window.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("resize", () => { syncHeaderOffset(); resizeAllSigCanvases(); });
   if (window.ResizeObserver) new ResizeObserver(syncHeaderOffset).observe(document.getElementById("mainHeader"));
   initSignaturePad("sigClientCanvas", null);
+  initSignaturePad("sigThirdCanvas", null);
   initSignaturePad("sigBrokerCanvas", BROKER_SIG_KEY);
+  const fDate = document.getElementById("finFirstDueDate");
+  if (fDate && !fDate.value) fDate.value = new Date().toISOString().slice(0, 10);
   renderAll();
 });
 
@@ -2931,9 +3059,12 @@ function wrapSheetIntoStandalonePdfHtml(innerSheetHtml, docTitle) {
   .pdf-table th { background: #e2e8f0; color: #0f172a; padding: 5px 7px; border-bottom: 1px solid #94a3b8; text-transform: uppercase; font-size: 7.4pt; text-align: left; }
   .pdf-table td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
   .pdf-clause { font-size: 8.4pt; color: #1e293b; text-align: justify; margin-bottom: 6px; }
-  .pdf-sig-grid { width: 100%; display: table; table-layout: fixed; margin-top: 16px; page-break-inside: avoid; }
-  .pdf-sig-box { display: table-cell; border: 1px solid #cbd5e1; border-radius: 7px; padding: 10px; text-align: center; background: #f8fafc; width: 48%; vertical-align: bottom; }
-  .pdf-sig-img { max-height: 66px; max-width: 210px; display: block; margin: 0 auto 4px; }
+  .pdf-sig-grid { width: 100%; display: table; table-layout: fixed; border-collapse: separate; border-spacing: 10px 0; margin-top: 14px; page-break-inside: avoid; }
+  .pdf-sig-box { display: table-cell; border: 1px solid #cbd5e1; border-radius: 7px; padding: 9px 7px; text-align: center; background: #f8fafc; width: 48%; vertical-align: bottom; }
+  .pdf-sig-grid.cols-3 { border-spacing: 7px 0; margin-top: 12px; }
+  .pdf-sig-grid.cols-3 .pdf-sig-box { width: 32%; padding: 8px 5px; }
+  .pdf-sig-img { max-height: 64px; max-width: 200px; display: block; margin: 0 auto 4px; }
+  .pdf-sig-grid.cols-3 .pdf-sig-img { max-height: 50px; max-width: 145px; }
   .pdf-photo-grid { display: block; margin-top: 6px; }
   .pdf-photo-grid img { width: 48%; height: 145px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; margin: 1%; }
   .pdf-foot { margin-top: 10px; padding-top: 6px; border-top: 1px solid #cbd5e1; font-size: 7.2pt; color: #64748b; }
@@ -3028,7 +3159,8 @@ async function archiveCurrentDocToDrive() {
     const offerTerms = document.getElementById("docOfferTerms").value.trim() || "Conforme condições negociadas entre as partes.";
     const clientSig = sigPads["sigClientCanvas"] ? sigPads["sigClientCanvas"].getDataUrl() : "";
     const brokerSig = sigPads["sigBrokerCanvas"] ? sigPads["sigBrokerCanvas"].getDataUrl() : "";
-    const docHash = await computeSHA256Short(`${docType}|${p.code}|${clientName}|${clientDoc}|${pr.askPrice}|${nowStr}`);
+    const thirdInfo = collectThirdSigContext();
+    const docHash = await computeSHA256Short(`${docType}|${p.code}|${clientName}|${clientDoc}|${thirdInfo.enabled ? (thirdInfo.role + ":" + thirdInfo.name + ":" + thirdInfo.doc) : "2SIG"}|${pr.askPrice}|${nowStr}`);
 
     if (docType === "autorizacao") {
       rec.signatures.authSignedAt = nowStr;
@@ -3052,7 +3184,7 @@ async function archiveCurrentDocToDrive() {
       if (dd12) dd12.checked = true;
       fileNameBase = `${p.code}_${docType === "visita" ? "TERMO_VISITA" : "PROPOSTA"}_${clientName.split(" ")[0]}_${dateSlug}`;
     }
-    buildLegalPdfSheet({ docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, nowStr, docHash });
+    buildLegalPdfSheet({ docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, thirdInfo, nowStr, docHash });
   }
 
   const sheetInner = document.getElementById("pdfDocumentSheet").innerHTML;
@@ -3098,4 +3230,855 @@ async function archiveCurrentDocToDrive() {
   } catch (err) {
     showToast("Falha de conexão ao arquivar PDF no Google Drive.", true);
   }
+}
+
+
+// ============================================================================
+// MÓDULO FASE 3 (A): BANCO DE COMPRADORES & MOTOR DE MATCH AUTOMÁTICO
+// ============================================================================
+function normalizeCompareStr(s) {
+  return String(s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+function extractRoomNumber(roomsText) {
+  const m = String(roomsText || "").match(/(\d+)\s*(?:q|quartos|dorm|su)/i) || String(roomsText || "").match(/^(\d+)/);
+  return m ? Number(m[1]) : 0;
+}
+
+function computeBuyerPropertyMatch(buyer, rec) {
+  if (!buyer || !rec || !rec.property || !rec.pricing) return null;
+  const p = rec.property;
+  const pr = rec.pricing;
+  if (p.stage === "Fechado") return null;
+
+  // 1. Filtro eliminatório de Finalidade (Compra vs Locação)
+  const wantRent = buyer.purpose === "Locação";
+  if (wantRent && !String(p.purpose || "").includes("Locação")) return null;
+  if (!wantRent && !String(p.purpose || "").includes("Venda")) return null;
+
+  // 2. Filtro de Cidade (se comprador especificou cidade diferente da do imóvel)
+  const bCity = normalizeCompareStr(buyer.city);
+  const pCity = normalizeCompareStr(p.city);
+  if (bCity && pCity && bCity !== pCity) return null;
+
+  // 3. Avaliação de Orçamento / Teto (até 35 pts; descarta se > +15% acima do teto)
+  const priceRef = wantRent ? (Number(pr.rentVal) || 0) : (Number(pr.askPrice) || 0);
+  const maxB = Number(buyer.maxPrice) || 0;
+  if (priceRef <= 0 || maxB <= 0) return null;
+  const overPct = ((priceRef - maxB) / maxB) * 100;
+  if (overPct > 15) return null;
+
+  let score = 0;
+  const reasons = [];
+
+  if (priceRef <= maxB) {
+    score += 35;
+    reasons.push("✅ Dentro do teto");
+  } else if (overPct <= 8) {
+    score += 24;
+    reasons.push(`⚠️ +${overPct.toFixed(1)}% (Negociável)`);
+  } else {
+    score += 12;
+    reasons.push(`⚠️ +${overPct.toFixed(1)}% (Contraproposta)`);
+  }
+
+  // 4. Financiabilidade & Entrada (até 25 pts)
+  const dg = evaluatePropertyDiagnostics(rec);
+  if (wantRent) {
+    score += 25;
+  } else if (buyer.needFinancing === "Não") {
+    score += 25;
+    reasons.push("💎 Compra à Vista");
+  } else {
+    if (dg.level === "green") {
+      score += 15;
+      reasons.push("🟢 Aceita Financ./FGTS");
+    } else if (dg.level === "amber") {
+      score += 8;
+      reasons.push("🟡 Em Regularização");
+    } else {
+      reasons.push("🔴 Imóvel só à vista");
+    }
+    const reqEntry = priceRef * ((Number(pr.downPct) || 20) / 100);
+    const bEntry = Number(buyer.downPayment) || 0;
+    if (bEntry >= reqEntry) {
+      score += 10;
+      reasons.push("✅ Entrada OK");
+    } else if (bEntry >= reqEntry * 0.8) {
+      score += 5;
+      reasons.push("⚠️ Entrada próxima");
+    } else {
+      reasons.push(`⚠️ Exige ~${formatBRL(reqEntry)} entrada`);
+    }
+  }
+
+  // 5. Localização & Bairros (até 25 pts)
+  score += 10; // Cidade compatível
+  const bHoodsRaw = String(buyer.neighborhoods || "").split(/[,;/]+/).map(normalizeCompareStr).filter(Boolean);
+  const pHood = normalizeCompareStr(p.neighborhood);
+  if (!bHoodsRaw.length) {
+    score += 13;
+  } else if (pHood && bHoodsRaw.some(h => pHood.includes(h) || h.includes(pHood))) {
+    score += 15;
+    reasons.push(`📍 Bairro alvo (${p.neighborhood})`);
+  } else {
+    score += 4;
+  }
+
+  // 6. Tipologia & Quartos (até 15 pts)
+  const bType = normalizeCompareStr(buyer.types);
+  const pType = normalizeCompareStr(p.type);
+  if (!bType || bType === "todos" || pType.includes(bType)) {
+    score += 10;
+  }
+  const minR = Number(buyer.minRooms) || 0;
+  const propR = extractRoomNumber(p.rooms);
+  if (minR === 0 || propR >= minR) {
+    score += 5;
+  }
+
+  if (score < 55) return null;
+  return {
+    score: Math.min(100, score),
+    priceRef,
+    reasons,
+    rec
+  };
+}
+
+function getMatchesForBuyer(buyer) {
+  const out = [];
+  Object.values(appVault.propertiesVault || {}).forEach(rec => {
+    const m = computeBuyerPropertyMatch(buyer, rec);
+    if (m) out.push(m);
+  });
+  out.sort((a, b) => b.score - a.score);
+  return out;
+}
+
+function countTotalPortfolioMatches() {
+  let total = 0;
+  (appVault.buyersList || []).filter(b => b.stage !== "Fechado").forEach(b => {
+    total += getMatchesForBuyer(b).filter(m => m.score >= 70).length;
+  });
+  return total;
+}
+
+function resetBuyerForm() {
+  document.getElementById("buyEditId").value = "";
+  document.getElementById("buyerFormHeading").textContent = "➕ Cadastrar Perfil de Comprador / Investidor (Match Automático)";
+  document.getElementById("buyName").value = "";
+  document.getElementById("buyPhone").value = "";
+  document.getElementById("buyDoc").value = "";
+  document.getElementById("buyStage").value = "Qualificado";
+  document.getElementById("buyPurpose").value = "Venda";
+  document.getElementById("buyType").value = "Todos";
+  document.getElementById("buyCity").value = appVault.broker.cityBase || "Governador Valadares";
+  document.getElementById("buyNeighborhoods").value = "";
+  document.getElementById("buyMaxPrice").value = 600000;
+  document.getElementById("buyDownPayment").value = 130000;
+  document.getElementById("buyNeedFin").value = "Sim";
+  document.getElementById("buyMinRooms").value = "3";
+  document.getElementById("buyNotes").value = "";
+}
+
+function saveBuyerFromUI() {
+  const name = document.getElementById("buyName").value.trim();
+  if (!name) {
+    showToast("Informe o nome do comprador / investidor.", true);
+    document.getElementById("buyName").focus();
+    return;
+  }
+  if (!Array.isArray(appVault.buyersList)) appVault.buyersList = [];
+  const editId = document.getElementById("buyEditId").value.trim();
+
+  const obj = {
+    id: editId || ("buy_" + Date.now()),
+    name,
+    phone: document.getElementById("buyPhone").value.trim(),
+    doc: document.getElementById("buyDoc").value.trim(),
+    stage: document.getElementById("buyStage").value,
+    purpose: document.getElementById("buyPurpose").value,
+    types: document.getElementById("buyType").value,
+    city: document.getElementById("buyCity").value.trim() || "Governador Valadares",
+    neighborhoods: document.getElementById("buyNeighborhoods").value.trim(),
+    maxPrice: Number(document.getElementById("buyMaxPrice").value) || 0,
+    downPayment: Number(document.getElementById("buyDownPayment").value) || 0,
+    needFinancing: document.getElementById("buyNeedFin").value,
+    minRooms: Number(document.getElementById("buyMinRooms").value) || 0,
+    notes: document.getElementById("buyNotes").value.trim(),
+    createdAt: new Date().toLocaleDateString("pt-BR")
+  };
+
+  if (editId) {
+    const idx = appVault.buyersList.findIndex(x => x.id === editId);
+    if (idx >= 0) appVault.buyersList[idx] = obj;
+  } else {
+    appVault.buyersList.unshift(obj);
+  }
+
+  appVault.localDirty = true;
+  persistVault();
+  resetBuyerForm();
+  renderAll();
+  const matchesCount = getMatchesForBuyer(obj).length;
+  showToast(`🎯 Comprador "${obj.name}" salvo! ${matchesCount} imóvel(is) compatível(is) encontrado(s).`);
+}
+
+function editBuyerProfile(buyerId) {
+  const b = (appVault.buyersList || []).find(x => x.id === buyerId);
+  if (!b) return;
+  document.getElementById("buyEditId").value = b.id;
+  document.getElementById("buyerFormHeading").textContent = `✏️ Editando Comprador: ${b.name}`;
+  document.getElementById("buyName").value = b.name || "";
+  document.getElementById("buyPhone").value = b.phone || "";
+  document.getElementById("buyDoc").value = b.doc || "";
+  document.getElementById("buyStage").value = b.stage || "Qualificado";
+  document.getElementById("buyPurpose").value = b.purpose || "Venda";
+  document.getElementById("buyType").value = b.types || "Todos";
+  document.getElementById("buyCity").value = b.city || "Governador Valadares";
+  document.getElementById("buyNeighborhoods").value = b.neighborhoods || "";
+  document.getElementById("buyMaxPrice").value = b.maxPrice || 0;
+  document.getElementById("buyDownPayment").value = b.downPayment || 0;
+  document.getElementById("buyNeedFin").value = b.needFinancing || "Sim";
+  document.getElementById("buyMinRooms").value = String(b.minRooms ?? 0);
+  document.getElementById("buyNotes").value = b.notes || "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function deleteBuyerProfile(buyerId) {
+  const b = (appVault.buyersList || []).find(x => x.id === buyerId);
+  if (!b) return;
+  if (!window.confirm(`Remover "${b.name}" do Banco de Compradores?`)) return;
+  appVault.buyersList = (appVault.buyersList || []).filter(x => x.id !== buyerId);
+  appVault.localDirty = true;
+  persistVault();
+  renderAll();
+  showToast("🗑️ Comprador removido da lista.");
+}
+
+function sendMatchOfferWhatsApp(buyerId, propId) {
+  const buyer = (appVault.buyersList || []).find(x => x.id === buyerId);
+  const rec = appVault.propertiesVault && appVault.propertiesVault[propId];
+  if (!buyer || !rec) return;
+  const p = rec.property;
+  const pr = rec.pricing;
+  const firstName = buyer.name.split(" ")[0];
+  const priceTxt = buyer.purpose === "Locação" ? `${formatBRL(pr.rentVal)}/mês` : formatBRL(pr.askPrice);
+
+  const msg = `Olá, ${firstName}! Tudo bem? Aqui é o ${appVault.broker.name} (${getBrokerCredentialLine()}).\n\n` +
+    `Cruzei o perfil que você procura em *${p.city}/${p.uf}* e selecionei uma oportunidade muito compatível (${p.code}):\n` +
+    `🏡 *${p.title || p.type}*\n` +
+    `📍 Bairro: *${p.neighborhood}*\n` +
+    `📐 ${p.areaPriv} m² priv. • ${p.rooms || ""} • ${p.parkingSolar || ""}\n` +
+    (p.features ? `✨ ${p.features}\n` : "") +
+    `💰 Valor: *${priceTxt}*\n\n` +
+    `Posso te enviar a Vitrine em PDF com fotos e agendar uma visita sem compromisso?`;
+
+  const num = cleanPhoneBR(buyer.phone);
+  if (!num) {
+    navigator.clipboard.writeText(msg);
+    showToast("📋 Oferta Match copiada! (Cadastre o WhatsApp do comprador p/ abrir direto).");
+    return;
+  }
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+}
+
+function pullBuyerIntoVisitDocs(buyerId, propId) {
+  const buyer = (appVault.buyersList || []).find(x => x.id === buyerId);
+  if (!buyer) return;
+  if (propId && appVault.propertiesVault[propId]) {
+    appVault.activePropertyId = propId;
+  }
+  switchTab("docs");
+  setTimeout(() => {
+    document.getElementById("docTypeSelect").value = "visita";
+    updateDocFormUI();
+    document.getElementById("docClientName").value = buyer.name.replace(" (Exemplo)", "");
+    document.getElementById("docClientDoc").value = buyer.doc || "";
+    document.getElementById("docClientPhone").value = buyer.phone || "";
+    document.getElementById("calContactName").value = buyer.name.replace(" (Exemplo)", "");
+    document.getElementById("calContactPhone").value = buyer.phone || "";
+    document.getElementById("calNotes").value = `Match automático (${buyer.neighborhoods || buyer.city} • Teto ${formatBRL(buyer.maxPrice)})`;
+    showToast(`✍️ Dados de "${buyer.name}" preenchidos na Ficha de Visita e na Agenda!`);
+  }, 80);
+}
+
+function renderBuyersTab() {
+  const kpiEl = document.getElementById("buyersKpis");
+  const listEl = document.getElementById("buyersMatchList");
+  if (!kpiEl || !listEl) return;
+
+  const allBuyers = Array.isArray(appVault.buyersList) ? appVault.buyersList : [];
+  const activeBuyers = allBuyers.filter(b => b.stage !== "Fechado");
+  const totalBuyingPower = activeBuyers.filter(b => b.purpose !== "Locação").reduce((s, b) => s + (Number(b.maxPrice) || 0), 0);
+  const strongMatches = countTotalPortfolioMatches();
+  const cashOrHighEntry = activeBuyers.filter(b => b.needFinancing === "Não" || (Number(b.downPayment) >= Number(b.maxPrice) * 0.2)).length;
+
+  kpiEl.innerHTML = `
+    <div class="kpi-box"><div class="kpi-label">👥 Compradores Ativos</div><div class="kpi-val">${activeBuyers.length}</div><div class="kpi-sub">${allBuyers.length} cadastrado(s) na base</div></div>
+    <div class="kpi-box"><div class="kpi-label">💳 Poder de Compra Somado</div><div class="kpi-val">${formatBRL(totalBuyingPower)}</div><div class="kpi-sub">Demanda ativa mapeada</div></div>
+    <div class="kpi-box kpi-emerald"><div class="kpi-label">🎯 Matches Fortes (≥70%)</div><div class="kpi-val emerald">${strongMatches}</div><div class="kpi-sub">Cruzamentos prontos p/ visita</div></div>
+    <div class="kpi-box kpi-gold"><div class="kpi-label">🏦 Entrada ≥20% ou À Vista</div><div class="kpi-val gold">${cashOrHighEntry}</div><div class="kpi-sub">Alta liquidez de fechamento</div></div>
+  `;
+
+  const q = normalizeCompareStr((document.getElementById("buyerSearchFilter") || {}).value || "");
+  const stFilter = (document.getElementById("buyerStageFilter") || {}).value || "ACTIVE";
+
+  const filtered = allBuyers.filter(b => {
+    if (stFilter === "ACTIVE" && b.stage === "Fechado") return false;
+    if (!q) return true;
+    return normalizeCompareStr(`${b.name} ${b.phone} ${b.city} ${b.neighborhoods} ${b.types} ${b.notes}`).includes(q);
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div style="font-size:0.83rem; color:var(--text-muted); padding:14px; border:1px dashed var(--border-light); border-radius:10px;">Nenhum comprador encontrado para este filtro. Cadastre leads acima para acionar o Match Automático.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(b => {
+    const matches = getMatchesForBuyer(b);
+    const matchesHtml = matches.length ? matches.slice(0, 4).map(m => {
+      const rp = m.rec.property;
+      const badgeCls = m.score >= 80 ? "badge-green" : (m.score >= 68 ? "badge-amber" : "badge-blue");
+      const rowCls = m.score >= 80 ? "high" : "mid";
+      const valDisp = b.purpose === "Locação" ? `${formatBRL(m.priceRef)}/mês` : formatBRL(m.priceRef);
+      return `
+        <div class="match-prop-row ${rowCls}">
+          <div style="flex:1; min-width:220px;">
+            <div>
+              <span class="badge ${badgeCls}">🎯 ${m.score}% Match</span>
+              <strong style="margin-left:6px;">${escapeHtml(rp.code)} — ${escapeHtml(rp.title || rp.type)}</strong>
+            </div>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:3px;">
+              📍 ${escapeHtml(rp.neighborhood)} (${escapeHtml(rp.city)}/${escapeHtml(rp.uf)}) • <strong>${valDisp}</strong> • ${escapeHtml(m.reasons.join(" • "))}
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="sendMatchOfferWhatsApp('${b.id}', '${m.rec.id}')">💬 Ofertar WhatsApp</button>
+            <button type="button" class="btn btn-gold btn-sm" onclick="pullBuyerIntoVisitDocs('${b.id}', '${m.rec.id}')">📅 Levar p/ Visita</button>
+          </div>
+        </div>
+      `;
+    }).join("") : `<div style="font-size:0.77rem; color:var(--text-muted); margin-top:8px; padding:7px 10px; background:var(--bg-input); border-radius:8px;">Nenhum imóvel atual na carteira dentro da faixa deste comprador — excelente pauta para sua próxima captação direcionada em <strong>${escapeHtml(b.neighborhoods || b.city)}</strong>!</div>`;
+
+    return `
+      <div class="match-buyer-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <strong style="font-size:0.95rem;">👤 ${escapeHtml(b.name)}</strong>
+              <span class="badge badge-blue">${escapeHtml(b.stage)}</span>
+              <span class="badge badge-teal">${escapeHtml(b.purpose === "Locação" ? "Busca Locação" : "Busca Compra")} • ${escapeHtml(b.types)}</span>
+              ${b.needFinancing === "Não" ? `<span class="badge badge-amber">💎 À Vista</span>` : `<span class="badge badge-green">🏦 Entrada: ${formatBRL(b.downPayment)}</span>`}
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">
+              💰 Teto: <strong style="color:var(--text-main);">${formatBRL(b.maxPrice)}</strong> • 📍 ${escapeHtml(b.city)} (${escapeHtml(b.neighborhoods || "Todos os bairros")}) • 🛏️ ${b.minRooms > 0 ? (b.minRooms + "+ Q") : "Livre"} ${b.phone ? ("• 📱 " + escapeHtml(b.phone)) : ""}
+            </div>
+            ${b.notes ? `<div style="font-size:0.77rem; color:var(--text-secondary); margin-top:3px;">📝 ${escapeHtml(b.notes)}</div>` : ""}
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="editBuyerProfile('${b.id}')">✏️ Editar</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteBuyerProfile('${b.id}')">🗑️</button>
+          </div>
+        </div>
+        ${matchesHtml}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderPropertyReverseMatches() {
+  const banner = document.getElementById("propertyReverseMatchBanner");
+  if (!banner) return;
+  const cur = getCurRec();
+  const matches = [];
+  (appVault.buyersList || []).filter(b => b.stage !== "Fechado").forEach(b => {
+    const m = computeBuyerPropertyMatch(b, cur);
+    if (m && m.score >= 65) matches.push({ buyer: b, score: m.score, reasons: m.reasons });
+  });
+  matches.sort((a, b) => b.score - a.score);
+
+  if (!matches.length) {
+    banner.innerHTML = "";
+    return;
+  }
+
+  banner.innerHTML = `
+    <div class="drive-tree-banner" style="border-left-color:var(--gold); margin-bottom:15px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div>
+          <strong style="color:var(--gold-text);">🎯 Match Reverso Automático: ${matches.length} Comprador(es) compatível(is) com ${escapeHtml(cur.property.code)}!</strong>
+          <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">Envie a oferta agora ou puxe os dados direto para a Ficha de Visita:</div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('buyers')">Ver Todos Compradores ➔</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        ${matches.slice(0, 3).map(x => `
+          <div style="display:inline-flex; align-items:center; gap:6px; background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:5px 9px; font-size:0.76rem;">
+            <span class="badge badge-green">${x.score}%</span>
+            <strong>${escapeHtml(x.buyer.name)}</strong>
+            <button type="button" class="btn btn-primary btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="sendMatchOfferWhatsApp('${x.buyer.id}', '${cur.id}')">💬 WhatsApp</button>
+            <button type="button" class="btn btn-gold btn-sm" style="padding:3px 7px; font-size:0.7rem;" onclick="pullBuyerIntoVisitDocs('${x.buyer.id}', '${cur.id}')">📅 Visita</button>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// MÓDULO FASE 3 (B): 3º QUADRO OPCIONAL DE ASSINATURA (CÔNJUGE / TESTEMUNHA)
+// ============================================================================
+function toggleThirdSigUI() {
+  const chk = document.getElementById("chkEnableThirdSig");
+  const box = document.getElementById("thirdSigContainer");
+  if (!chk || !box) return;
+  box.style.display = chk.checked ? "block" : "none";
+  if (chk.checked) {
+    setTimeout(() => {
+      if (!sigPads["sigThirdCanvas"]) initSignaturePad("sigThirdCanvas", null);
+      else sigPads["sigThirdCanvas"].resize();
+    }, 50);
+  }
+}
+
+function updateSpouseQuickFillHint() {
+  const hintBox = document.getElementById("spouseQuickFillHint");
+  if (!hintBox) return;
+  const docType = (document.getElementById("docTypeSelect") || {}).value || "autorizacao";
+  if (docType === "vitrine") {
+    hintBox.style.display = "none";
+    return;
+  }
+  const p = getCurRec().property || {};
+  const isMarried = (p.marital || "").includes("Casado") || (p.marital || "").includes("União");
+  const notSepTotal = !(p.marital || "").includes("Separação Total");
+  if (isMarried && notSepTotal && p.spouse && p.spouse.trim()) {
+    hintBox.style.display = "block";
+    hintBox.innerHTML = `
+      <div class="legal-alert" style="margin:0; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span>💍 <strong>Outorga Uxória (Art. 1.647 CC):</strong> Proprietário casado/união estável (<em>${escapeHtml(p.spouse)}</em>).</span>
+        <button type="button" class="btn btn-amber btn-sm" onclick="fillThirdSigFromPropertySpouse()">➕ Puxar Cônjuge p/ 3º Quadro</button>
+      </div>
+    `;
+  } else {
+    hintBox.style.display = "none";
+  }
+}
+
+function fillThirdSigFromPropertySpouse() {
+  const p = getCurRec().property || {};
+  const raw = String(p.spouse || "").trim();
+  const chk = document.getElementById("chkEnableThirdSig");
+  if (chk) {
+    chk.checked = true;
+    toggleThirdSigUI();
+  }
+  document.getElementById("thirdSigRole").value = "Cônjuge Anuente (Art. 1.647 CC)";
+  const cpfMatch = raw.match(/(\d{3}\.?\d{3}\.?\d{3}-?\d{2})/);
+  const cleanName = raw.replace(/cpf[:\s]*/i, "").replace(/(\d{3}\.?\d{3}\.?\d{3}-?\d{2})/, "").replace(/[—\-–]+$/, "").trim();
+  document.getElementById("thirdSigName").value = cleanName || raw;
+  if (cpfMatch) {
+    const docEl = document.getElementById("thirdSigDoc");
+    docEl.value = cpfMatch[1];
+    maskDocInput(docEl);
+  }
+  showToast("💍 Dados do cônjuge preenchidos no 3º Quadro de Assinatura!");
+}
+
+function collectThirdSigContext() {
+  const chk = document.getElementById("chkEnableThirdSig");
+  if (!chk || !chk.checked) return { enabled: false };
+  return {
+    enabled: true,
+    role: document.getElementById("thirdSigRole").value || "Anuente / Testemunha",
+    name: document.getElementById("thirdSigName").value.trim() || "Signatário Anuente",
+    doc: document.getElementById("thirdSigDoc").value.trim() || "Não informado",
+    sigDataUrl: sigPads["sigThirdCanvas"] ? sigPads["sigThirdCanvas"].getDataUrl() : ""
+  };
+}
+
+// ============================================================================
+// MÓDULO FASE 3 (C): CONTROLE DE PARCELAMENTO DE COMISSÃO, BANCO & REPASSES
+// ============================================================================
+function sumPendingNetCommissions() {
+  return (appVault.commissionInstallments || [])
+    .filter(c => !c.received)
+    .reduce((s, c) => s + (Number(c.myNetVal) || 0), 0);
+}
+
+function populateFinancePropertySelector() {
+  const sel = document.getElementById("finPropSelect");
+  if (!sel) return;
+  const currentVal = sel.value || appVault.activePropertyId;
+  const ids = Object.keys(appVault.propertiesVault || {});
+  sel.innerHTML = ids.map(id => {
+    const p = appVault.propertiesVault[id].property;
+    return `<option value="${id}" ${id === currentVal ? "selected" : ""}>${escapeHtml(p.code)} • ${escapeHtml(p.neighborhood || p.city)} (${formatBRL(appVault.propertiesVault[id].pricing.askPrice)})</option>`;
+  }).join("");
+  if (!document.getElementById("finClosedValue").value) {
+    prefillFinanceFromProperty(sel.value);
+  } else {
+    updateFinancePreviewBar();
+  }
+}
+
+function prefillFinanceFromProperty(propId) {
+  const id = propId || (document.getElementById("finPropSelect") || {}).value || appVault.activePropertyId;
+  const rec = appVault.propertiesVault && appVault.propertiesVault[id];
+  if (!rec) return;
+  const p = rec.property;
+  const pr = rec.pricing;
+  const isRentOnly = p.purpose === "Locação";
+
+  document.getElementById("finPropSelect").value = id;
+  document.getElementById("finClosedValue").value = isRentOnly ? (pr.rentVal || 0) : (pr.askPrice || 0);
+  document.getElementById("finCommPct").value = isRentOnly ? 100 : (pr.commPct || 6);
+  document.getElementById("finMySharePct").value = String(pr.brokerSharePct || 100);
+  if (isRentOnly) document.getElementById("finSchedulePreset").value = "locacao_1aluguel";
+  const partnerEl = document.getElementById("finPartnerName");
+  if (Number(pr.brokerSharePct || 100) < 100 && !partnerEl.value) {
+    partnerEl.value = appVault.broker.supervisor || "Imobiliária / Corretor Parceiro";
+  }
+  const fDate = document.getElementById("finFirstDueDate");
+  if (fDate && !fDate.value) fDate.value = new Date().toISOString().slice(0, 10);
+  updateFinancePreviewBar();
+}
+
+function updateFinancePreviewBar() {
+  const bar = document.getElementById("finPreviewSplitBar");
+  if (!bar) return;
+  const closedVal = Number(document.getElementById("finClosedValue").value) || 0;
+  const commPct = Number(document.getElementById("finCommPct").value) || 0;
+  const myPct = Number(document.getElementById("finMySharePct").value) || 100;
+
+  const grossComm = closedVal * (commPct / 100);
+  const myNet = grossComm * (myPct / 100);
+  const partnerRepasse = Math.max(0, grossComm - myNet);
+
+  bar.innerHTML = `
+    <strong>Resumo da Divisão de Honorários deste Negócio:</strong>
+    Comissão Bruta Total (${commPct}%): <strong>${formatBRL(grossComm)}</strong> ➔
+    Repasse a Terceiros (${100 - myPct}%): <strong>${formatBRL(partnerRepasse)}</strong> |
+    <strong>Sua Comissão Líquida (${myPct}%): <span style="color:var(--gold-text);">${formatBRL(myNet)}</span></strong>
+  `;
+}
+
+function addDaysToIsoDate(isoDateStr, days) {
+  const base = isoDateStr ? new Date(isoDateStr + "T12:00:00") : new Date();
+  base.setDate(base.getDate() + (Number(days) || 0));
+  return base.toISOString().slice(0, 10);
+}
+
+function createCommissionPlanFromUI() {
+  const propId = document.getElementById("finPropSelect").value || appVault.activePropertyId;
+  const rec = appVault.propertiesVault[propId] || getCurRec();
+  const dealClient = document.getElementById("finDealClient").value.trim() || "Comprador / Fechamento";
+  const closedVal = Number(document.getElementById("finClosedValue").value) || 0;
+  const commPct = Number(document.getElementById("finCommPct").value) || 6;
+  const myPct = Number(document.getElementById("finMySharePct").value) || 100;
+  const partnerName = document.getElementById("finPartnerName").value.trim() || (myPct < 100 ? (appVault.broker.supervisor || "Parceiro / Imobiliária") : "Sem repasse (100% próprio)");
+  const preset = document.getElementById("finSchedulePreset").value;
+  const firstDate = document.getElementById("finFirstDueDate").value || new Date().toISOString().slice(0, 10);
+  const bankOffset = Number(document.getElementById("finBankDaysOffset").value) || 45;
+
+  if (closedVal <= 0) {
+    showToast("Informe o valor fechado da transação.", true);
+    return;
+  }
+
+  const totalGross = closedVal * (commPct / 100);
+  let tranches = [];
+
+  if (preset === "50_50_banco") {
+    tranches = [
+      { weight: 0.5, label: "1/2 • Sinal / Assinatura Contrato (50%)", milestone: "📝 Sinal / Assinatura Contrato", date: firstDate },
+      { weight: 0.5, label: "2/2 • Liberação Financiamento Banco + Registro RI (50%)", milestone: "🏛️ Registro Cartório RI (FGTS/Banco)", date: addDaysToIsoDate(firstDate, bankOffset) }
+    ];
+  } else if (preset === "30_20_50_banco") {
+    tranches = [
+      { weight: 0.3, label: "1/3 • Sinal / Arras na Assinatura (30%)", milestone: "📝 Sinal / Assinatura Contrato", date: firstDate },
+      { weight: 0.2, label: "2/3 • Emissão Contrato Banco / ITBI (20%)", milestone: "📜 Contrato Banco + ITBI", date: addDaysToIsoDate(firstDate, Math.round(bankOffset * 0.5)) },
+      { weight: 0.5, label: "3/3 • Registro na Matrícula RI & Liberação FGTS/Banco (50%)", milestone: "🏛️ Registro Cartório RI (FGTS/Banco)", date: addDaysToIsoDate(firstDate, bankOffset) }
+    ];
+  } else if (preset === "3x_direto") {
+    tranches = [
+      { weight: 0.3334, label: "1/3 • 1ª Parcela Comissão Direta", milestone: "📝 Sinal / Assinatura Contrato", date: firstDate },
+      { weight: 0.3333, label: "2/3 • 2ª Parcela Comissão (30 dias)", milestone: "📜 Parcela Contratual", date: addDaysToIsoDate(firstDate, 30) },
+      { weight: 0.3333, label: "3/3 • 3ª Parcela Comissão (60 dias)", milestone: "📜 Parcela Contratual", date: addDaysToIsoDate(firstDate, 60) }
+    ];
+  } else if (preset === "locacao_1aluguel") {
+    tranches = [
+      { weight: 1.0, label: "1/1 • Honorários 1º Aluguel Integral (Lei 8.245/91)", milestone: "🔑 1º Vencimento Locação", date: firstDate }
+    ];
+  } else {
+    tranches = [
+      { weight: 1.0, label: "1/1 • Pagamento Único à Vista (100%)", milestone: "📝 Sinal / Assinatura Contrato", date: firstDate }
+    ];
+  }
+
+  if (!Array.isArray(appVault.commissionInstallments)) appVault.commissionInstallments = [];
+
+  tranches.forEach((tr, idx) => {
+    const gVal = +(totalGross * tr.weight).toFixed(2);
+    const myVal = +(gVal * (myPct / 100)).toFixed(2);
+    const pVal = +(gVal - myVal).toFixed(2);
+    appVault.commissionInstallments.unshift({
+      id: "fin_" + Date.now() + "_" + idx,
+      propertyId: rec.id,
+      propertyCode: rec.property.code,
+      dealLabel: dealClient,
+      closedValue: closedVal,
+      commPct,
+      mySharePct: myPct,
+      installmentLabel: tr.label,
+      milestone: tr.milestone,
+      dueDate: tr.date,
+      grossVal: gVal,
+      partnerVal: pVal,
+      partnerName: pVal > 0 ? partnerName : "",
+      partnerPaid: pVal <= 0,
+      myNetVal: myVal,
+      received: false,
+      receivedAt: ""
+    });
+  });
+
+  appVault.localDirty = true;
+  persistVault();
+  appendAudit("COMISSAO_LANCADA", `Gerou ${tranches.length} parcela(s) de comissão p/ ${rec.property.code} (${dealClient}).`);
+  renderAll();
+  showToast(`💵 ${tranches.length} parcela(s) lançada(s) no Pipeline de Recebíveis!`);
+}
+
+function updateInstallmentMilestone(instId, newMilestone) {
+  const found = (appVault.commissionInstallments || []).find(x => x.id === instId);
+  if (!found) return;
+  found.milestone = newMilestone;
+  if (newMilestone === "💸 Liberado na Conta" && !found.received) {
+    found.received = true;
+    found.receivedAt = new Date().toLocaleDateString("pt-BR");
+  }
+  appVault.localDirty = true;
+  persistVault();
+  renderAll();
+}
+
+function updateInstallmentDueDate(instId, newDate) {
+  const found = (appVault.commissionInstallments || []).find(x => x.id === instId);
+  if (!found) return;
+  found.dueDate = newDate;
+  appVault.localDirty = true;
+  persistVault();
+  renderFinanceTab();
+}
+
+function toggleInstallmentReceived(instId) {
+  const found = (appVault.commissionInstallments || []).find(x => x.id === instId);
+  if (!found) return;
+  found.received = !found.received;
+  found.receivedAt = found.received ? new Date().toLocaleDateString("pt-BR") : "";
+  if (found.received) found.milestone = "💸 Liberado na Conta";
+  appVault.localDirty = true;
+  persistVault();
+  renderAll();
+  showToast(found.received ? `✅ Parcela marcada como RECEBIDA (${formatBRL(found.myNetVal)} líquidos)!` : "Parcela voltou para status Aguardando.");
+}
+
+function toggleInstallmentRepasse(instId) {
+  const found = (appVault.commissionInstallments || []).find(x => x.id === instId);
+  if (!found) return;
+  found.partnerPaid = !found.partnerPaid;
+  appVault.localDirty = true;
+  persistVault();
+  renderFinanceTab();
+  showToast(found.partnerPaid ? "🤝 Repasse ao parceiro/imobiliária marcado como PAGO!" : "Repasse marcado como pendente.");
+}
+
+function deleteCommissionInstallment(instId) {
+  if (!window.confirm("Excluir esta parcela do painel financeiro?")) return;
+  appVault.commissionInstallments = (appVault.commissionInstallments || []).filter(x => x.id !== instId);
+  appVault.localDirty = true;
+  persistVault();
+  renderAll();
+  showToast("🗑️ Parcela excluída.");
+}
+
+function scheduleInstallmentReminder(instId) {
+  const c = (appVault.commissionInstallments || []).find(x => x.id === instId);
+  if (!c) return;
+  const dStr = (c.dueDate || new Date().toISOString().slice(0, 10)).replace(/-/g, "");
+  const title = `[Recebível ${c.propertyCode}] ${c.installmentLabel} - ${formatBRL(c.myNetVal)}`;
+  const details = `Negócio: ${c.dealLabel}\nMarco: ${c.milestone}\nBruto: ${formatBRL(c.grossVal)} | Meu Líquido: ${formatBRL(c.myNetVal)} | Repasse: ${formatBRL(c.partnerVal)} (${c.partnerName || "-"})`;
+  window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dStr}T130000Z/${dStr}T134500Z&details=${encodeURIComponent(details)}`, "_blank", "noopener");
+}
+
+function printCommissionReceiptPDF(instId) {
+  const c = (appVault.commissionInstallments || []).find(x => x.id === instId);
+  if (!c) return;
+  const b = appVault.broker;
+  const brokerSig = sigPads["sigBrokerCanvas"] ? sigPads["sigBrokerCanvas"].getDataUrl() : (localStorage.getItem(BROKER_SIG_KEY) || "");
+  const nowStr = new Date().toLocaleString("pt-BR");
+
+  document.getElementById("pdfDocumentSheet").innerHTML = `
+    <div class="pdf-header">
+      <div>
+        <h1 class="pdf-title">RECIBO DE HONORÁRIOS DE INTERMEDIAÇÃO IMOBILIÁRIA</h1>
+        <div class="pdf-sub">${escapeHtml(getBrokerCredentialLine())} ${b.doc ? ("• CPF/CNPJ: " + escapeHtml(b.doc)) : ""}</div>
+      </div>
+      <span class="pdf-tag">VALOR BRUTO: ${formatBRL(c.grossVal)}</span>
+    </div>
+    <div class="pdf-box">
+      <div class="pdf-box-title">1. Declaração de Quitação de Parcela (Arts. 319 e 722 do Código Civil)</div>
+      <p class="pdf-clause">Recebi(emos) no âmbito da transação referente ao imóvel código <strong>${escapeHtml(c.propertyCode)}</strong> (Negócio / Comprador: <strong>${escapeHtml(c.dealLabel)}</strong>, valor base da transação: ${formatBRL(c.closedValue)}), a importância bruta de <strong>${formatBRL(c.grossVal)}</strong> referente à parcela <strong>${escapeHtml(c.installmentLabel)}</strong> (Marco: ${escapeHtml(c.milestone)}).</p>
+    </div>
+    <div class="pdf-box">
+      <div class="pdf-box-title">2. Demonstrativo de Rateio / Co-Corretagem (Art. 728 do Código Civil)</div>
+      <table class="pdf-table">
+        <thead><tr><th>Destinatário</th><th>Participação</th><th>Valor Correspondente</th><th>Situação</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>${escapeHtml(b.name)}</strong> (${escapeHtml(b.creci || "CRECI-MG")})</td>
+            <td>${c.mySharePct || 100}%</td>
+            <td><strong>${formatBRL(c.myNetVal)}</strong></td>
+            <td>${c.received ? ("Quitado em " + escapeHtml(c.receivedAt || nowStr)) : "Em liquidação"}</td>
+          </tr>
+          ${Number(c.partnerVal) > 0 ? `
+          <tr>
+            <td><strong>${escapeHtml(c.partnerName || "Imobiliária / Corretor Parceiro")}</strong></td>
+            <td>${100 - (Number(c.mySharePct) || 100)}%</td>
+            <td><strong>${formatBRL(c.partnerVal)}</strong></td>
+            <td>${c.partnerPaid ? "Repasse Quitado" : "Repasse Programado"}</td>
+          </tr>` : ""}
+        </tbody>
+      </table>
+    </div>
+    <div class="pdf-sig-grid">
+      <div class="pdf-sig-box">
+        <div style="height:56px;"></div>
+        <div style="border-top:1px solid #334155; padding-top:4px; font-weight:800;">Pagador / Fonte Pagadora (${escapeHtml(c.dealLabel)})</div>
+        <div style="font-size:7.5pt; color:#475569;">Assinatura / Visto Opcional</div>
+      </div>
+      <div class="pdf-sig-box">
+        ${brokerSig ? `<img src="${brokerSig}" class="pdf-sig-img" alt="Assinatura Corretor" />` : `<div style="height:56px;"></div>`}
+        <div style="border-top:1px solid #334155; padding-top:4px; font-weight:800;">${escapeHtml(b.name)}</div>
+        <div style="font-size:7.5pt; color:#475569;">${escapeHtml(getBrokerCredentialLine())}</div>
+      </div>
+    </div>
+    <div class="pdf-foot">
+      <span>Local e Data: ${escapeHtml(b.cityBase || "Governador Valadares")}/${escapeHtml(b.ufBase || "MG")}, ${nowStr}</span>
+      <span>Ref. Interna: ${escapeHtml(c.id)}</span>
+    </div>
+  `;
+  window.print();
+}
+
+function renderFinanceTab() {
+  const kpiEl = document.getElementById("financeKpis");
+  const listEl = document.getElementById("financeInstallmentsList");
+  if (!kpiEl || !listEl) return;
+
+  populateFinancePropertySelector();
+
+  const list = Array.isArray(appVault.commissionInstallments) ? appVault.commissionInstallments : [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  let totGross = 0, totPartner = 0, totPartnerPend = 0, myReceived = 0, myPending = 0, overdueCount = 0;
+  list.forEach(c => {
+    totGross += Number(c.grossVal) || 0;
+    totPartner += Number(c.partnerVal) || 0;
+    if (Number(c.partnerVal) > 0 && !c.partnerPaid) totPartnerPend += Number(c.partnerVal) || 0;
+    if (c.received) {
+      myReceived += Number(c.myNetVal) || 0;
+    } else {
+      myPending += Number(c.myNetVal) || 0;
+      if (c.dueDate && c.dueDate < todayIso) overdueCount++;
+    }
+  });
+
+  kpiEl.innerHTML = `
+    <div class="kpi-box"><div class="kpi-label">💼 Comissão Bruta Lançada</div><div class="kpi-val">${formatBRL(totGross)}</div><div class="kpi-sub">${list.length} parcela(s) monitorada(s)</div></div>
+    <div class="kpi-box"><div class="kpi-label">🤝 Repasses (Imob. / Parceiros)</div><div class="kpi-val">${formatBRL(totPartner)}</div><div class="kpi-sub">Pendente repassar: ${formatBRL(totPartnerPend)}</div></div>
+    <div class="kpi-box kpi-emerald"><div class="kpi-label">✅ Seu Líquido Já na Conta</div><div class="kpi-val emerald">${formatBRL(myReceived)}</div><div class="kpi-sub">Caixa líquido efetivado</div></div>
+    <div class="kpi-box kpi-gold"><div class="kpi-label">⏳ Seu Líquido a Receber</div><div class="kpi-val gold">${formatBRL(myPending)}</div><div class="kpi-sub">${overdueCount > 0 ? ("⚠️ " + overdueCount + " parcela(s) vencida(s) p/ cobrar!") : "Pipeline Bancário / Cartório em dia"}</div></div>
+  `;
+
+  const filterVal = (document.getElementById("finFilterStatus") || {}).value || "ALL";
+  const filtered = list.filter(c => {
+    if (filterVal === "PENDING") return !c.received;
+    if (filterVal === "RECEIVED") return Boolean(c.received);
+    if (filterVal === "REPASSE_PEND") return Number(c.partnerVal) > 0 && !c.partnerPaid;
+    return true;
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div style="font-size:0.82rem; color:var(--text-muted); padding:14px; border:1px dashed var(--border-light); border-radius:10px;">Nenhuma parcela encontrada neste filtro. Utilize o gerador acima quando fechar uma venda ou locação.</div>`;
+    return;
+  }
+
+  const milestonesOpts = [
+    "📝 Sinal / Assinatura Contrato",
+    "🏦 Análise Crédito / Engenharia Banco",
+    "📜 Contrato Banco + ITBI",
+    "🏛️ Registro Cartório RI (FGTS/Banco)",
+    "📜 Parcela Contratual",
+    "🔑 1º Vencimento Locação",
+    "💸 Liberado na Conta"
+  ];
+
+  listEl.innerHTML = filtered.map(c => {
+    const isOverdue = !c.received && c.dueDate && c.dueDate < todayIso;
+    const cardCls = c.received ? "paid" : (isOverdue ? "overdue" : "");
+    const msSelectHtml = milestonesOpts.map(m =>
+      `<option value="${escapeHtml(m)}" ${c.milestone === m ? "selected" : ""}>${escapeHtml(m)}</option>`
+    ).join("");
+
+    return `
+      <div class="fin-inst-card ${cardCls}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:240px;">
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <span class="badge badge-amber">${escapeHtml(c.propertyCode)}</span>
+              <strong style="font-size:0.92rem;">${escapeHtml(c.installmentLabel)}</strong>
+              ${c.received ? `<span class="badge badge-green">✅ Recebido (${escapeHtml(c.receivedAt || "OK")})</span>` : (isOverdue ? `<span class="badge badge-red">⚠️ Prazo Vencido — Cobrar Banco/Cartório</span>` : `<span class="badge badge-blue">⏳ Aguardando Liberação</span>`)}
+            </div>
+            <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;">
+              👤 Negócio: <strong style="color:var(--text-main);">${escapeHtml(c.dealLabel)}</strong> •
+              Bruto Parcela: <strong>${formatBRL(c.grossVal)}</strong> •
+              ${Number(c.partnerVal) > 0 ? `Repasse (${escapeHtml(c.partnerName || "Parceiro")}): <strong>${formatBRL(c.partnerVal)}</strong> • ` : ""}
+              <strong style="color:var(--gold-text);">Seu Líquido: ${formatBRL(c.myNetVal)}</strong>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <select style="width:auto; font-size:0.76rem; padding:5px 8px;" onchange="updateInstallmentMilestone('${c.id}', this.value)">${msSelectHtml}</select>
+            <input type="date" value="${escapeHtml(c.dueDate || "")}" style="width:auto; font-size:0.76rem; padding:5px 8px;" onchange="updateInstallmentDueDate('${c.id}', this.value)" />
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn ${c.received ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="toggleInstallmentReceived('${c.id}')">
+              ${c.received ? "↩️ Desfazer Recebimento" : "✅ Confirmar Entrada na Conta"}
+            </button>
+            ${Number(c.partnerVal) > 0 ? `
+              <button type="button" class="btn ${c.partnerPaid ? 'btn-secondary' : 'btn-amber'} btn-sm" onclick="toggleInstallmentRepasse('${c.id}')">
+                ${c.partnerPaid ? "🤝 Repasse Quitado ✓" : "🤝 Marcar Repasse Pago"}
+              </button>
+            ` : ""}
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="printCommissionReceiptPDF('${c.id}')">🧾 Recibo PDF</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="scheduleInstallmentReminder('${c.id}')">📅 Agenda</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteCommissionInstallment('${c.id}')">🗑️</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
 }

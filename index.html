@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>ImobPro EQ V2.2 — Emanuel Quirino | Gestão & Inteligência Imobiliária</title>
+  <title>ImobPro EQ V3.0 — Emanuel Quirino | Gestão & Inteligência Imobiliária</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -544,6 +544,52 @@
       color: var(--gold-text);
     }
 
+
+    .match-buyer-card {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 15px;
+      margin-bottom: 12px;
+    }
+    .match-prop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 11px;
+      margin-top: 7px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.8rem;
+    }
+    .match-prop-row.high { border-left: 4px solid var(--success); }
+    .match-prop-row.mid { border-left: 4px solid var(--gold); }
+    .third-sig-box-ui {
+      background: var(--bg-card-alt);
+      border: 1px dashed var(--gold);
+      border-radius: 11px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+    .fin-inst-card {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .fin-inst-card.paid {
+      border-left-color: var(--success);
+      background: var(--success-soft);
+    }
+    .fin-inst-card.overdue {
+      border-left-color: var(--danger);
+    }
+
     #pdfDocumentSheet { display: none; }
 
     @page { size: A4 portrait; margin: 12mm 11mm; }
@@ -572,9 +618,11 @@
       .pdf-table th { background: #e2e8f0 !important; color: #0f172a !important; padding: 5px 7px; border-bottom: 1px solid #94a3b8; text-transform: uppercase; font-size: 7.4pt; }
       .pdf-table td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
       .pdf-clause { font-size: 8.4pt; color: #1e293b; text-align: justify; margin-bottom: 6px; }
-      .pdf-sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; break-inside: avoid; }
-      .pdf-sig-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; background: #f8fafc; }
-      .pdf-sig-img { max-height: 68px; max-width: 220px; object-fit: contain; display: block; margin: 0 auto 4px; }
+      .pdf-sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; break-inside: avoid; }
+      .pdf-sig-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 12px; }
+      .pdf-sig-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 8px; text-align: center; background: #f8fafc; }
+      .pdf-sig-img { max-height: 64px; max-width: 210px; object-fit: contain; display: block; margin: 0 auto 4px; }
+      .pdf-sig-grid.cols-3 .pdf-sig-img { max-height: 52px; max-width: 155px; }
       .pdf-photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
       .pdf-photo-grid img { width: 100%; height: 155px; object-fit: cover; border-radius: 7px; border: 1px solid #cbd5e1; }
       .pdf-foot { margin-top: 10px; padding-top: 6px; border-top: 1px solid #cbd5e1; font-size: 7.3pt; color: #64748b; display: flex; justify-content: space-between; }
@@ -598,7 +646,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ImobPro <span style="color:var(--gold)">EQ</span> <small style="font-size:0.68rem; color:var(--accent-text); font-weight:800;">V2.2</small></div>
+          <div class="brand-title">ImobPro <span style="color:var(--gold)">EQ</span> <small style="font-size:0.68rem; color:var(--accent-text); font-weight:800;">V3.0</small></div>
           <div class="brand-sub" id="headerBrokerSub">Corretor Emanuel Quirino • Governador Valadares/MG & Brasil</div>
         </div>
       </div>
@@ -626,8 +674,10 @@
         <button type="button" class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Painel & Funil</button>
         <button type="button" class="tab-btn" data-tab="capture" onclick="switchTab('capture')">📋 Captação & GPS</button>
         <button type="button" class="tab-btn" data-tab="pricing" onclick="switchTab('pricing')">💰 Calculadoras & Custos</button>
+        <button type="button" class="tab-btn" data-tab="buyers" onclick="switchTab('buyers')">👥 Compradores & Match</button>
         <button type="button" class="tab-btn" data-tab="duediligence" onclick="switchTab('duediligence')">🛡️ Due Diligence & Leis</button>
-        <button type="button" class="tab-btn" data-tab="docs" onclick="switchTab('docs')">✍️ Termos, Assinatura & PDFs</button>
+        <button type="button" class="tab-btn" data-tab="docs" onclick="switchTab('docs')">✍️ Termos & Assinatura</button>
+        <button type="button" class="tab-btn" data-tab="finance" onclick="switchTab('finance')">💵 Comissões & Repasses</button>
         <button type="button" class="tab-btn" data-tab="cloud" onclick="switchTab('cloud')">☁️ Nuvem Google</button>
       </div>
     </div>
@@ -773,6 +823,7 @@
     <!-- ABA 2: CAPTAÇÃO, VIACEP & GPS -->
     <section id="tab-capture" class="tab-panel" style="display:none;">
       <div id="semaforoContainer"></div>
+      <div id="propertyReverseMatchBanner"></div>
 
       <div class="card" style="margin-bottom:15px;">
         <div class="card-header">
@@ -1106,6 +1157,103 @@
       </div>
     </section>
 
+
+    <!-- ABA NOVA V3.0: BANCO DE COMPRADORES & MATCH AUTOMÁTICO -->
+    <section id="tab-buyers" class="tab-panel" style="display:none;">
+      <div class="grid grid-4" id="buyersKpis" style="margin-bottom:15px;"></div>
+
+      <div class="card" style="margin-bottom:15px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="buyerFormHeading">➕ Cadastrar Perfil de Comprador / Investidor (Match Automático)</h2>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Cruza instantaneamente orçamento, entrada/FGTS, exigência de financiamento, tipologia, quartos e bairros com sua carteira.</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="resetBuyerForm()">🧹 Limpar Campos</button>
+        </div>
+
+        <input type="hidden" id="buyEditId" value="" />
+        <div class="grid-12">
+          <div class="col-4"><label class="lbl">Nome do Comprador / Lead</label><input type="text" id="buyName" placeholder="Ex.: Dr. Rafael Mendes" /></div>
+          <div class="col-3"><label class="lbl">WhatsApp do Comprador</label><input type="text" id="buyPhone" placeholder="(33) 99999-0000" oninput="maskPhoneInput(this)" /></div>
+          <div class="col-2"><label class="lbl">CPF/CNPJ (Opcional)</label><input type="text" id="buyDoc" placeholder="000.000.000-00" oninput="maskDocInput(this)" /></div>
+          <div class="col-3">
+            <label class="lbl">Estágio do Comprador</label>
+            <select id="buyStage">
+              <option value="Qualificado">1. Qualificado (Busca Ativa)</option>
+              <option value="Novo Lead">2. Novo Lead (Triagem)</option>
+              <option value="Em Visitas">3. Em Visitas</option>
+              <option value="Em Proposta">4. Em Proposta</option>
+              <option value="Fechado">5. Comprou / Alugou</option>
+            </select>
+          </div>
+
+          <div class="col-2">
+            <label class="lbl">Busca</label>
+            <select id="buyPurpose">
+              <option value="Venda">Compra</option>
+              <option value="Locação">Locação</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label class="lbl">Tipologia Desejada</label>
+            <select id="buyType">
+              <option value="Todos">Qualquer Tipologia</option>
+              <option value="Apartamento">Apartamento</option>
+              <option value="Casa">Casa / Sobrado</option>
+              <option value="Cobertura">Cobertura</option>
+              <option value="Lote">Lote / Terreno</option>
+              <option value="Comercial">Comercial / Sala / Galpão</option>
+              <option value="Rural">Imóvel Rural</option>
+            </select>
+          </div>
+          <div class="col-3"><label class="lbl">Cidade Desejada</label><input type="text" id="buyCity" list="brazilCitiesList" value="Governador Valadares" /></div>
+          <div class="col-4"><label class="lbl">Bairros de Interesse (Separe por vírgula ou deixe livre)</label><input type="text" id="buyNeighborhoods" placeholder="Ex.: Ilha dos Araújos, Nossa Senhora das Graças, Centro" /></div>
+
+          <div class="col-3"><label class="lbl">Valor Máximo / Teto (R$)</label><input type="number" step="5000" id="buyMaxPrice" value="600000" /></div>
+          <div class="col-3"><label class="lbl">Entrada + FGTS Disponível (R$)</label><input type="number" step="5000" id="buyDownPayment" value="130000" /></div>
+          <div class="col-3">
+            <label class="lbl">Precisa Financiar pelo Banco?</label>
+            <select id="buyNeedFin">
+              <option value="Sim">Sim (Exige Imóvel Financiável)</option>
+              <option value="Não">Não (Recursos Próprios / À Vista)</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label class="lbl">Quartos Mínimos</label>
+            <select id="buyMinRooms">
+              <option value="0">Indiferente (Lote/Comercial)</option>
+              <option value="1">1+ Quarto</option>
+              <option value="2">2+ Quartos</option>
+              <option value="3" selected>3+ Quartos</option>
+              <option value="4">4+ Quartos</option>
+            </select>
+          </div>
+
+          <div class="col-9"><label class="lbl">Preferências e Observações (Vaga livre, sol da manhã, permuta, prazo)</label><input type="text" id="buyNotes" placeholder="Ex.: Faz questão de sol da manhã, 2 vagas e varanda gourmet. Crédito pré-aprovado." /></div>
+          <div class="col-3" style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-gold" style="width:100%;" onclick="saveBuyerFromUI()">🎯 Salvar & Rodar Match</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🎯 Radar de Cruzamento Automático (Compradores × Imóveis Compatíveis)</h2>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Imóveis até +8% acima do teto entram como <em>Negociáveis</em> para você trabalhar contraproposta.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="buyerSearchFilter" placeholder="🔍 Buscar comprador ou bairro..." style="width:220px;" oninput="renderBuyersTab()" />
+            <select id="buyerStageFilter" style="width:auto;" onchange="renderBuyersTab()">
+              <option value="ACTIVE">Somente Compradores Ativos</option>
+              <option value="ALL">Todos (Inclui Fechados)</option>
+            </select>
+          </div>
+        </div>
+        <div id="buyersMatchList"></div>
+      </div>
+    </section>
+
     <!-- ABA 4: DUE DILIGENCE & LEIS -->
     <section id="tab-duediligence" class="tab-panel" style="display:none;">
       <div class="card" style="margin-bottom:15px;">
@@ -1188,13 +1336,53 @@
           <div id="signaturePadsSection">
             <div style="margin-bottom:10px;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; flex-wrap:wrap;">
-                <label class="lbl" style="margin:0;">✒️ Assinatura do Cliente</label>
+                <label class="lbl" style="margin:0;">✒️ 1º Quadro — Assinatura Principal (Contratante / Visitante / Proponente)</label>
                 <div style="display:flex; gap:6px;">
-                  <button type="button" class="btn btn-amber btn-sm" onclick="openFullscreenSigModal()">⛶ Assinar em Tela Cheia</button>
+                  <button type="button" class="btn btn-amber btn-sm" onclick="openFullscreenSigModal('sigClientCanvas')">⛶ Tela Cheia</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="clearCanvas('sigClientCanvas')">🧹 Limpar</button>
                 </div>
               </div>
               <div class="sig-pad-wrap"><canvas id="sigClientCanvas" class="sig-canvas"></canvas></div>
+            </div>
+
+            <!-- NOVO V3.0: 3º QUADRO OPCIONAL DE ASSINATURA (CÔNJUGE ANUENTE / TESTEMUNHA / PARCEIRO) -->
+            <div id="spouseQuickFillHint" style="display:none; margin-bottom:8px;"></div>
+            <div style="margin-bottom:10px; padding:9px 11px; background:var(--bg-card-alt); border:1px solid var(--border); border-radius:10px;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.81rem; font-weight:800; color:var(--gold-text);">
+                <input type="checkbox" id="chkEnableThirdSig" style="width:17px; height:17px; flex-shrink:0;" onchange="toggleThirdSigUI()" />
+                <span>➕ Incluir 3º Quadro de Assinatura na Mesma Folha (Cônjuge Anuente / Testemunha / Parceiro)</span>
+              </label>
+            </div>
+
+            <div id="thirdSigContainer" class="third-sig-box-ui" style="display:none;">
+              <div class="grid grid-3" style="gap:8px; margin-bottom:8px;">
+                <div>
+                  <label class="lbl">Qualificação / Papel Jurídico</label>
+                  <select id="thirdSigRole">
+                    <option value="Cônjuge Anuente (Art. 1.647 CC)">Cônjuge Anuente (Outorga — Art. 1.647 CC)</option>
+                    <option value="Co-Proprietário(a) Anuente">Co-Proprietário(a) / Herdeiro(a)</option>
+                    <option value="Testemunha (Art. 784, III CPC)">Testemunha Instrumentária</option>
+                    <option value="Fiador(a) / Garantidor (Lei 8.245/91)">Fiador(a) / Interveniente</option>
+                    <option value="Corretor(a) Parceiro(a) (Art. 728 CC)">Corretor(a) Parceiro(a) — Fifty</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="lbl">Nome Completo (3º Signatário)</label>
+                  <input type="text" id="thirdSigName" placeholder="Ex.: Fernanda Costa Andrade" />
+                </div>
+                <div>
+                  <label class="lbl">CPF / Documento</label>
+                  <input type="text" id="thirdSigDoc" placeholder="000.000.000-00" oninput="maskDocInput(this)" />
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px; flex-wrap:wrap;">
+                <label class="lbl" style="margin:0;">✒️ Assinatura do 3º Signatário (Sai lado a lado na mesma página A4)</label>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-amber btn-sm" onclick="openFullscreenSigModal('sigThirdCanvas')">⛶ Tela Cheia</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="clearCanvas('sigThirdCanvas')">🧹 Limpar</button>
+                </div>
+              </div>
+              <div class="sig-pad-wrap"><canvas id="sigThirdCanvas" class="sig-canvas" style="height:120px;"></canvas></div>
             </div>
 
             <div style="margin-bottom:12px;">
@@ -1240,6 +1428,96 @@
             <div id="visitsHistoryList" style="max-height:290px; overflow-y:auto;"></div>
           </div>
         </div>
+      </div>
+    </section>
+
+
+    <!-- ABA NOVA V3.0: CONTROLE DE PARCELAMENTO DE COMISSÃO, LIBERAÇÃO BANCÁRIA & REPASSES -->
+    <section id="tab-finance" class="tab-panel" style="display:none;">
+      <div class="grid grid-4" id="financeKpis" style="margin-bottom:15px;"></div>
+
+      <div class="card" style="margin-bottom:15px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">➕ Lançar Fechamento, Parcelamento de Comissão & Repasses</h2>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Acompanhe cada etapa até o dinheiro cair na conta (Sinal/Arras ➔ Engenharia/Contrato Banco ➔ Registro no Cartório RI ➔ Repasse).</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="prefillFinanceFromProperty()">🔄 Puxar Dados do Imóvel Atual</button>
+        </div>
+
+        <div class="grid-12">
+          <div class="col-4">
+            <label class="lbl">Imóvel Vinculado</label>
+            <select id="finPropSelect" onchange="prefillFinanceFromProperty(this.value)"></select>
+          </div>
+          <div class="col-4">
+            <label class="lbl">Comprador / Locatário do Negócio</label>
+            <input type="text" id="finDealClient" placeholder="Ex.: Dr. Rafael Mendes" />
+          </div>
+          <div class="col-4">
+            <label class="lbl">Valor Fechado Real da Transação (R$)</label>
+            <input type="number" step="1000" id="finClosedValue" oninput="updateFinancePreviewBar()" />
+          </div>
+
+          <div class="col-2">
+            <label class="lbl">% Comissão Total</label>
+            <input type="number" step="0.5" id="finCommPct" value="6" oninput="updateFinancePreviewBar()" />
+          </div>
+          <div class="col-3">
+            <label class="lbl">% Sua Parte Líquida</label>
+            <select id="finMySharePct" onchange="updateFinancePreviewBar()">
+              <option value="100">100% — Venda Direta (Sem Repasse)</option>
+              <option value="50">50% — Co-Corretagem Fifty (Art. 728 CC)</option>
+              <option value="40">40% — Divisão c/ Imobiliária (60% Repasse)</option>
+              <option value="30">30% — Captação + Venda Colega</option>
+              <option value="20">20% — Apenas Captação</option>
+            </select>
+          </div>
+          <div class="col-4">
+            <label class="lbl">Destinatário do Repasse (Imobiliária / Parceiro)</label>
+            <input type="text" id="finPartnerName" placeholder="Ex.: Imobiliária Supervisora / Corretor Parceiro" />
+          </div>
+          <div class="col-3">
+            <label class="lbl">Data 1º Pagamento / Sinal</label>
+            <input type="date" id="finFirstDueDate" />
+          </div>
+
+          <div class="col-6">
+            <label class="lbl">Regra de Parcelamento / Gatilho Bancário</label>
+            <select id="finSchedulePreset" onchange="updateFinancePreviewBar()">
+              <option value="50_50_banco">Financiamento Padrão: 50% no Sinal/Contrato + 50% na Liberação Banco/Registro RI</option>
+              <option value="30_20_50_banco">3 Etapas: 30% Sinal + 20% Assinatura Banco/ITBI + 50% Registro Cartório RI (FGTS/Banco)</option>
+              <option value="100_avista">À Vista: 100% no Sinal / Assinatura Contratual</option>
+              <option value="3x_direto">Parcelado Direto c/ Proprietário: 3x Mensais Iguais (0 / 30 / 60 dias)</option>
+              <option value="locacao_1aluguel">Locação (Lei 8.245/91): 100% do 1º Aluguel Integral</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label class="lbl">Prazo Est. Banco + Cartório (Dias)</label>
+            <input type="number" step="5" id="finBankDaysOffset" value="45" />
+          </div>
+          <div class="col-3" style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-gold" style="width:100%;" onclick="createCommissionPlanFromUI()">💵 Gerar Recebíveis</button>
+          </div>
+        </div>
+
+        <div id="finPreviewSplitBar" class="legal-alert info" style="margin-top:11px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🏦 Pipeline de Recebíveis, Liberação de Financiamento & Repasses</h2>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Atualize o estágio bancário de cada parcela, dê baixa quando cair na conta e emita Recibo Formal em PDF A4.</div>
+          </div>
+          <select id="finFilterStatus" style="width:auto;" onchange="renderFinanceTab()">
+            <option value="ALL">Todas as Parcelas</option>
+            <option value="PENDING">⏳ Aguardando Recebimento / Banco</option>
+            <option value="RECEIVED">✅ Já Recebidas na Conta</option>
+            <option value="REPASSE_PEND">🤝 Com Repasse Pendente a Parceiro</option>
+          </select>
+        </div>
+        <div id="financeInstallmentsList"></div>
       </div>
     </section>
 
@@ -1294,7 +1572,7 @@
             Exporte toda a sua carteira imobiliária para Excel com múltiplas abas ou salve backup completo `.JSON`.
           </p>
           <div class="grid grid-2-fixed" style="gap:10px;">
-            <button type="button" class="btn btn-secondary" onclick="exportPortfolioXLS()">📗 Excel .XLS (3 Abas)</button>
+            <button type="button" class="btn btn-secondary" onclick="exportPortfolioXLS()">📗 Excel .XLS (5 Abas)</button>
             <button type="button" class="btn btn-secondary" onclick="exportPortfolioCSV()">📄 Carteira .CSV (UTF-8)</button>
             <button type="button" class="btn btn-secondary" onclick="printInternalDossier()">🖨️ Dossiê Interno (PDF)</button>
             <button type="button" class="btn btn-primary" onclick="exportFullVaultJSON()">📦 Backup Carteira (.JSON)</button>
@@ -1309,7 +1587,7 @@
   </main>
 
   <footer class="site-credits-footer">
-    <div><strong>Corretor Emanuel Quirino</strong> — ImobPro EQ V2.2 • Todos os direitos reservados.</div>
+    <div><strong>Corretor Emanuel Quirino</strong> — ImobPro EQ V3.0 • Todos os direitos reservados.</div>
     <div>🏛️ Lei 6.530/78 • Código Civil Arts. 722–729 • Lei 8.245/91 • CRECI-MG • LGPD</div>
   </footer>
 
@@ -1321,9 +1599,10 @@
         <span style="font-size:0.8rem; font-weight:800;" id="barPropSummary">Ilha dos Araújos • Governador Valadares/MG</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('capture')">📋 Checklist</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('pricing')">🏦 SAC/Price</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('capture')">📋 Vistoria</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('buyers')">🎯 Match</button>
         <button type="button" class="btn btn-gold btn-sm" onclick="switchTab('docs')">✍️ Assinar</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('finance')">💵 Recebíveis</button>
         <button type="button" class="btn btn-blue btn-sm" onclick="openAdCopyModal()">📣 Anúncio</button>
         <button type="button" class="btn btn-amber btn-sm" onclick="quickWhatsAppOwner()">💬 Dono</button>
       </div>
@@ -1389,7 +1668,7 @@
   <div class="modal-backdrop" id="modalFullscreenSig" onclick="if(event.target===this)closeFullscreenSigModal()">
     <div class="modal-card" style="max-width:760px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0; font-size:1.05rem;">✒️ Assinatura do Cliente em Tela Ampliada</h3>
+        <h3 style="margin:0; font-size:1.05rem;" id="fullscreenSigTitle">✒️ Assinatura em Tela Ampliada</h3>
         <button type="button" class="btn btn-secondary btn-sm" onclick="closeFullscreenSigModal()">✕ Fechar</button>
       </div>
       <p style="font-size:0.79rem; color:var(--text-muted); margin:0 0 8px;">Assine com o dedo ou caneta dentro do quadro branco abaixo:</p>
@@ -1435,6 +1714,6 @@
 
   <div class="toast" id="toastBox"></div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

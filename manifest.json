@@ -1,7 +1,7 @@
 {
-  "name": "ImobPro EQ V2.2 — Emanuel Quirino | Gestão Imobiliária",
+  "name": "ImobPro EQ V3.0 — Emanuel Quirino | CRM & Gestão Imobiliária",
   "short_name": "ImobPro EQ",
-  "description": "PWA Offline-First V2.2: Captação, ViaCEP/GPS, SAC vs Price, Yield, Ganho de Capital, Copy/Reels e Assinatura Digital",
+  "description": "PWA Offline-First V3.0: Captação, Match de Compradores, Assinatura Tripla, Recebíveis/Repasses CRECI-MG e Drive 4 Níveis",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
