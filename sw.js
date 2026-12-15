@@ -1,7 +1,8 @@
-const CACHE_NAME = "imobpro-eq-pwa-v1";
+const CACHE_NAME = "imobpro-eq-pwa-v2";
 const ASSETS = [
   "./",
   "./index.html",
+  "./app.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"
@@ -24,7 +25,12 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const url = event.request.url;
-  if (url.includes("script.google.com") || url.includes("googleusercontent.com") || event.request.method !== "GET") {
+  if (
+    url.includes("script.google.com") ||
+    url.includes("googleusercontent.com") ||
+    url.includes("viacep.com.br") ||
+    event.request.method !== "GET"
+  ) {
     return;
   }
   event.respondWith(

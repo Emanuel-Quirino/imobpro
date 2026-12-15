@@ -1,11 +1,11 @@
 {
-  "name": "ImobPro — Emanuel Quirino | Gestão Imobiliária",
+  "name": "ImobPro EQ V2.0 — Emanuel Quirino | Gestão Imobiliária",
   "short_name": "ImobPro EQ",
-  "description": "Sistema PWA Offline-First de Captação, Diagnóstico Jurídico, Precificação CRECI-MG e Assinatura Digital",
+  "description": "PWA Offline-First V2.0: Captação, ViaCEP/GPS, SAC vs Price, Yield, Ganho de Capital, Copy/Reels e Assinatura Digital",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0b1120",
   "theme_color": "#0b1120",
   "icons": [
