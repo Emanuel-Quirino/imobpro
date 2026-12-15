@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * IMOBPRO EQ V2.1 — EMANUEL QUIRINO | MOTOR PRINCIPAL (OFFLINE-FIRST PWA)
+ * IMOBPRO EQ V2.2 — EMANUEL QUIRINO | MOTOR PRINCIPAL (OFFLINE-FIRST PWA)
  * Compatível 100% com o cofre local V1 + Planilha/Drive/Agenda Google via POST
  * ============================================================================
  */
@@ -244,6 +244,11 @@ function loadAppVault() {
           if (!rec.property) rec.property = {};
           if (rec.property.cep === undefined) rec.property.cep = "";
           if (rec.property.gps === undefined) rec.property.gps = "";
+          if (rec.property.driveFolderId === undefined) rec.property.driveFolderId = "";
+          if (rec.property.driveFolderName === undefined) rec.property.driveFolderName = "";
+          if (rec.property.driveSubfolders === undefined) rec.property.driveSubfolders = {};
+          if (!Array.isArray(rec.archivedPdfs)) rec.archivedPdfs = [];
+          if (!Array.isArray(rec.syncedMediaRefs)) rec.syncedMediaRefs = [];
           if (rec.id === "cap_001") {
             if (!rec.property.cep) rec.property.cep = "35020-590";
             if (!rec.property.gps) rec.property.gps = "-18.857200, -41.939800";
@@ -393,7 +398,14 @@ async function lookupCepAuto() {
         addrEl.value = data.logradouro + (addrEl.value ? ", " + addrEl.value : ", nº ");
       }
       savePropFieldsFromUI();
-      showToast(`✅ CEP localizado: ${data.bairro || ""} — ${data.localidade}/${data.uf}`);
+      checkAddressNumberWarning();
+      if (addrEl && !/\d/.test(addrEl.value)) {
+        addrEl.focus();
+        try { addrEl.setSelectionRange(addrEl.value.length, addrEl.value.length); } catch (_) {}
+        showToast(`✅ CEP localizado (${data.bairro || data.localidade})! Digite agora o Nº / Apto / Lote.`);
+      } else {
+        showToast(`✅ CEP localizado: ${data.bairro || ""} — ${data.localidade}/${data.uf}`);
+      }
     } else {
       showToast("CEP não encontrado na base ViaCEP.", true);
     }
@@ -479,11 +491,113 @@ async function deleteMediaItemIDB(fileId) {
   });
 }
 
+const MEDIA_TAGS_BY_CAT = {
+  fotos: [
+    { val: "Fachada", lbl: "🏢 Fachada / Frente" },
+    { val: "Sala_Estar", lbl: "🛋️ Sala / Living" },
+    { val: "Varanda_Gourmet", lbl: "🍖 Varanda / Área Gourmet" },
+    { val: "Cozinha", lbl: "🍳 Cozinha" },
+    { val: "Suite_Principal", lbl: "🛏️ Suíte Principal" },
+    { val: "Quartos", lbl: "🚪 Quartos" },
+    { val: "Banheiro", lbl: "🚿 Banheiro / Lavabo" },
+    { val: "Vagas_Garagem", lbl: "🚗 Vagas de Garagem" },
+    { val: "Area_Lazer", lbl: "🏊 Lazer / Condomínio" },
+    { val: "Terreno_Vista", lbl: "🌳 Terreno / Vista" }
+  ],
+  videos: [
+    { val: "Tour_Reels_Vertical", lbl: "📱 Reels / Shorts (Vertical)" },
+    { val: "Tour_Horizontal", lbl: "🎬 Vídeo Tour (Horizontal)" },
+    { val: "Vista_Drone", lbl: "🚁 Drone / Entorno" }
+  ],
+  docs: [
+    { val: "Matricula_RI", lbl: "📜 Matrícula Cartório RI" },
+    { val: "Capa_IPTU", lbl: "🏛️ Capa IPTU / CND Municipal" },
+    { val: "Habite_se_Averbacao", lbl: "🏗️ Habite-se / Averbação" },
+    { val: "CNH_RG_CPF", lbl: "🪪 CNH / RG / CPF Proprietário" },
+    { val: "Certidao_Casamento", lbl: "💍 Certidão Casamento / Óbito" },
+    { val: "CND_Certidoes", lbl: "🛡️ Certidões Negativas (Due Diligence)" },
+    { val: "Contrato_Locacao", lbl: "🔑 Contrato Locação / Carta 30d" },
+    { val: "Outro_Doc_LGPD", lbl: "📁 Outro Documento Sigiloso" }
+  ]
+};
+
+function guessInitialMediaTag(filename, category) {
+  const n = String(filename || "").toLowerCase();
+  if (category === "videos") return "Tour_Reels_Vertical";
+  if (category === "docs") {
+    if (n.includes("matric")) return "Matricula_RI";
+    if (n.includes("iptu")) return "Capa_IPTU";
+    if (n.includes("habite")) return "Habite_se_Averbacao";
+    if (n.includes("cnh") || n.includes("cpf") || n.includes("rg")) return "CNH_RG_CPF";
+    if (n.includes("casam")) return "Certidao_Casamento";
+    if (n.includes("loca") || n.includes("inquil")) return "Contrato_Locacao";
+    return "Matricula_RI";
+  }
+  if (n.includes("fachada") || n.includes("frente")) return "Fachada";
+  if (n.includes("varanda") || n.includes("gourmet")) return "Varanda_Gourmet";
+  if (n.includes("cozinha")) return "Cozinha";
+  if (n.includes("suite")) return "Suite_Principal";
+  if (n.includes("garagem") || n.includes("vaga")) return "Vagas_Garagem";
+  return "Sala_Estar";
+}
+
+function getFileExtensionFromMime(mimeType, origName) {
+  const m = String(mimeType || "").toLowerCase();
+  if (m.includes("pdf")) return ".pdf";
+  if (m.includes("png")) return ".png";
+  if (m.includes("mp4")) return ".mp4";
+  if (m.includes("quicktime") || m.includes("mov")) return ".mov";
+  if (m.includes("webm")) return ".webm";
+  if (m.includes("jpeg") || m.includes("jpg")) return ".jpg";
+  const dot = String(origName || "").lastIndexOf(".");
+  return dot >= 0 ? origName.slice(dot).toLowerCase() : ".jpg";
+}
+
+function buildStandardizedDriveFileName(propCode, item, seqIndex) {
+  const code = String(propCode || "CAP-001").trim().replace(/\s+/g, "");
+  const prefix = item.category === "docs" ? "DOC" : (item.category === "videos" ? "VIDEO" : "FOTO");
+  const numStr = String(seqIndex).padStart(2, "0");
+  const tag = String(item.tagLabel || guessInitialMediaTag(item.name, item.category)).replace(/[^a-zA-Z0-9_-]/g, "");
+  const ext = getFileExtensionFromMime(item.mimeType, item.name);
+  return `${code}_${prefix}_${numStr}_${tag}${ext}`;
+}
+
+function formatRichDriveFolderPreview(rec) {
+  const p = (rec && rec.property) ? rec.property : {};
+  const pr = (rec && rec.pricing) ? rec.pricing : {};
+  const uf = String(p.uf || "MG").toUpperCase();
+  const city = String(p.city || "Governador Valadares").trim();
+  const stageFolder = p.stage === "Proposta" ? "02_Em_Proposta_Fechamento" : (p.stage === "Fechado" ? "03_Vendidos_Alugados_Arquivo" : "01_Ativos_Disponiveis");
+
+  let tipo = "Imóvel";
+  const t = String(p.type || "");
+  if (t.includes("Apartamento")) tipo = "Apto";
+  else if (t.includes("Casa")) tipo = "Casa";
+  else if (t.includes("Cobertura")) tipo = "Cobertura";
+  else if (t.includes("Lote")) tipo = "Lote";
+  else if (t.includes("Comercial")) tipo = "Comercial";
+  else if (t.includes("Rural")) tipo = "Rural";
+  const mq = String(p.rooms || "").match(/(\d+)\s*(?:Q|Quartos|Dorm)/i);
+  if (mq && tipo !== "Lote" && tipo !== "Rural") tipo += " " + mq[1] + "Q";
+
+  const purp = String(p.purpose || "Venda").replace("Venda e Locação", "Venda-Loc");
+  const val = purp === "Locação" && Number(pr.rentVal) > 0 ? Number(pr.rentVal) : Number(pr.askPrice || 0);
+  let valStr = "Sob Consulta";
+  if (val >= 1000000) valStr = "R$ " + (val / 1000000).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1").replace(".", ",") + "M";
+  else if (val >= 1000) valStr = "R$ " + Math.round(val / 1000) + "k";
+  else if (val > 0) valStr = "R$ " + Math.round(val);
+  if (purp === "Locação" && Number(pr.rentVal) > 0) valStr += "-mes";
+
+  const bairro = String(p.neighborhood || city).trim().slice(0, 26);
+  const propFolder = `${p.code || "CAP-001"} | ${purp} | ${tipo} | ${bairro} | ${valStr}`;
+  return { cityFolder: `${uf} - ${city}`, stageFolder, propFolder };
+}
+
 function compressImageFile(file, maxW = 1280, quality = 0.78) {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith("image/")) {
       const rd = new FileReader();
-      rd.onload = e => resolve({ base64: e.target.result, mimeType: file.type || "application/pdf" });
+      rd.onload = e => resolve({ base64: e.target.result, mimeType: file.type || "application/octet-stream" });
       rd.onerror = reject;
       rd.readAsDataURL(file);
       return;
@@ -511,24 +625,59 @@ async function handleLocalMediaSelect(ev, category) {
   const files = Array.from(ev.target.files || []);
   if (!files.length) return;
   const rec = getCurRec();
+  let added = 0;
   for (const f of files) {
+    // Guarda de cota: vídeos acima de 24 MB estouram payload Base64 de 50 MB do Apps Script e consomem Drive rápido
+    if (f.size > 24 * 1024 * 1024) {
+      showToast(`⚠️ "${f.name}" tem ${(f.size / (1024 * 1024)).toFixed(1)} MB (limite via app: 24 MB p/ proteger sua cota do Drive).`, true);
+      continue;
+    }
     try {
       const comp = await compressImageFile(f);
       await saveMediaItemIDB({
         id: "med_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         propertyId: rec.id,
-        category,
+        category, // 'fotos' | 'videos' | 'docs'
+        tagLabel: guessInitialMediaTag(f.name, category),
+        starred: category === "fotos",
         name: f.name,
         mimeType: comp.mimeType,
         base64: comp.base64,
         uploadedDrive: false,
+        driveUrl: "",
+        standardizedName: "",
         createdAt: new Date().toLocaleString("pt-BR")
       });
+      added++;
     } catch (err) {}
   }
   ev.target.value = "";
+  if (added > 0) {
+    renderLocalMediaGallery();
+    showToast(`📸 ${added} arquivo(s) preparado(s) offline! Ajuste a etiqueta se desejar antes de subir ao Drive.`);
+  }
+}
+
+async function updateMediaTag(itemId, newTag) {
+  const rec = getCurRec();
+  const items = await getMediaByPropertyIDB(rec.id);
+  const found = items.find(x => x.id === itemId);
+  if (!found) return;
+  found.tagLabel = newTag;
+  await saveMediaItemIDB(found);
+  checkAddressNumberWarning();
   renderLocalMediaGallery();
-  showToast(`📸 ${files.length} arquivo(s) salvo(s) offline neste imóvel!`);
+}
+
+async function toggleMediaShowcaseStar(itemId) {
+  const rec = getCurRec();
+  const items = await getMediaByPropertyIDB(rec.id);
+  const found = items.find(x => x.id === itemId);
+  if (!found) return;
+  found.starred = !found.starred;
+  await saveMediaItemIDB(found);
+  renderLocalMediaGallery();
+  showToast(found.starred ? "⭐ Foto marcada como destaque na Vitrine PDF!" : "Foto desmarcada da capa da Vitrine.");
 }
 
 async function renderLocalMediaGallery() {
@@ -536,36 +685,154 @@ async function renderLocalMediaGallery() {
   const linkBox = document.getElementById("driveFolderLinkBox");
   if (!box) return;
   const rec = getCurRec();
+  const tree = formatRichDriveFolderPreview(rec);
+  const subs = rec.property.driveSubfolders || {};
+
   if (linkBox) {
-    linkBox.innerHTML = rec.property.driveFolderUrl
-      ? `📁 Pasta Google Drive: <a href="${escapeHtml(rec.property.driveFolderUrl)}" target="_blank" rel="noopener" style="color:var(--accent-text); font-weight:800;">Abrir Pasta de ${escapeHtml(rec.property.code)} ↗</a>`
-      : `<span style="color:var(--text-muted);">Nenhuma pasta remota criada ainda no Google Drive para este imóvel.</span>`;
+    const subLinksHtml = rec.property.driveFolderUrl ? `
+      <div class="subfolders-bar">
+        <a href="${escapeHtml(rec.property.driveFolderUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="padding:4px 9px; font-size:0.73rem;">📂 Abrir Pasta Principal + Ficha .TXT ↗</a>
+        ${subs.fotos ? `<a href="${escapeHtml(subs.fotos)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;">01_Fotos</a>` : ""}
+        ${subs.videos ? `<a href="${escapeHtml(subs.videos)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;">02_Videos</a>` : ""}
+        ${subs.termos ? `<a href="${escapeHtml(subs.termos)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;">03_Termos_CRECI</a>` : ""}
+        ${subs.docs ? `<a href="${escapeHtml(subs.docs)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;">04_Due_Diligence</a>` : ""}
+        ${subs.vitrine ? `<a href="${escapeHtml(subs.vitrine)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.72rem;">05_Vitrine_PDF</a>` : ""}
+      </div>` : `<div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Clique em <strong>📁 Organizar Pastas Drive</strong> ou <strong>☁️ Subir Drive + Planilha</strong> para criar automaticamente esta estrutura de 4 níveis e 5 subpastas no seu Google Drive.</div>`;
+
+    linkBox.innerHTML = `
+      <div class="drive-tree-banner">
+        <div style="font-weight:800; color:var(--text-main);">🗂️ Caminho Automático no Google Drive:</div>
+        <div style="color:var(--accent-text); font-family:monospace; font-size:0.77rem; margin-top:2px; word-break:break-word;">
+          📁 ${escapeHtml(tree.cityFolder)} ➔ 📁 ${escapeHtml(tree.stageFolder)} ➔ 📁 <strong>${escapeHtml(tree.propFolder)}</strong>
+        </div>
+        ${subLinksHtml}
+      </div>
+    `;
   }
+
   const items = await getMediaByPropertyIDB(rec.id);
-  if (!items.length) {
-    box.innerHTML = `<div style="grid-column: 1 / -1; font-size:0.8rem; color:var(--text-muted); padding:10px; border:1px dashed var(--border-light); border-radius:10px;">Nenhuma foto ou documento anexado ainda. Fotos públicas entram automaticamente na <strong>Vitrine Executiva em PDF</strong>.</div>`;
+  const archivedRefs = Array.isArray(rec.syncedMediaRefs) ? rec.syncedMediaRefs : [];
+
+  if (!items.length && !archivedRefs.length) {
+    box.innerHTML = `<div style="grid-column: 1 / -1; font-size:0.8rem; color:var(--text-muted); padding:10px; border:1px dashed var(--border-light); border-radius:10px;">Nenhuma mídia anexada ainda. As fotos com <strong>⭐ Capa</strong> entram em destaque na <strong>Vitrine Executiva em PDF</strong>, e cada arquivo é renomeado automaticamente com o código <strong>${escapeHtml(rec.property.code)}</strong> ao subir para o Drive.</div>`;
     return;
   }
-  box.innerHTML = items.map(it => {
+
+  const seqCounters = { fotos: 0, videos: 0, docs: 0 };
+  const localCardsHtml = items.map(it => {
+    const cat = it.category || "fotos";
+    seqCounters[cat] = (seqCounters[cat] || 0) + 1;
+    const previewStdName = it.standardizedName || buildStandardizedDriveFileName(rec.property.code, it, seqCounters[cat]);
+
     const isImg = (it.mimeType || "").startsWith("image/");
+    const isVid = (it.mimeType || "").startsWith("video/");
     const preview = isImg
-      ? `<img src="${it.base64}" alt="${escapeHtml(it.name)}" />`
-      : `<div style="height:100px; display:flex; align-items:center; justify-content:center; background:#090d16; border-radius:7px; font-size:1.9rem;">📄</div>`;
-    const catBadge = it.category === "docs" ? `<span class="badge badge-amber">🔒 Sigiloso</span>` : `<span class="badge badge-teal">📷 Vitrine</span>`;
-    const syncBadge = it.uploadedDrive ? `<span class="badge badge-green">☁️ Drive</span>` : `<span class="badge badge-blue">📱 Local</span>`;
+      ? `<img src="${it.base64}" alt="${escapeHtml(previewStdName)}" />`
+      : `<div style="height:100px; display:flex; align-items:center; justify-content:center; background:#090d16; border-radius:7px; font-size:1.9rem;">${isVid ? "🎬" : "📄"}</div>`;
+
+    const tagOpts = (MEDIA_TAGS_BY_CAT[cat] || MEDIA_TAGS_BY_CAT.fotos).map(opt =>
+      `<option value="${opt.val}" ${(it.tagLabel || "") === opt.val ? "selected" : ""}>${opt.lbl}</option>`
+    ).join("");
+
+    const catBadge = cat === "docs" ? `<span class="badge badge-amber">🔒 04_LGPD</span>` : (cat === "videos" ? `<span class="badge badge-blue">🎬 02_Reels</span>` : `<span class="badge badge-teal">📷 01_Foto</span>`);
+    const syncBadge = it.uploadedDrive
+      ? (it.driveUrl ? `<a href="${escapeHtml(it.driveUrl)}" target="_blank" rel="noopener" class="badge badge-green" style="text-decoration:none;">☁️ Drive ↗</a>` : `<span class="badge badge-green">☁️ Drive</span>`)
+      : `<span class="badge badge-blue">📱 Local</span>`;
+
+    const starBtn = (cat === "fotos" && isImg)
+      ? `<button type="button" class="media-star-btn ${it.starred ? 'starred' : ''}" title="Incluir/priorizar nas 4 fotos da Vitrine PDF" onclick="toggleMediaShowcaseStar('${it.id}')">${it.starred ? "⭐ Capa" : "☆ Capa"}</button>`
+      : "";
+
     return `<div class="media-thumb">
       ${preview}
-      <div style="font-size:0.73rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(it.name)}</div>
-      <div style="display:flex; justify-content:space-between; gap:4px;">${catBadge}${syncBadge}</div>
+      <div style="font-size:0.71rem; font-weight:800; color:var(--accent-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(previewStdName)}">${escapeHtml(previewStdName)}</div>
+      <select style="font-size:0.73rem; padding:4px 6px;" onchange="updateMediaTag('${it.id}', this.value)" ${it.uploadedDrive ? "disabled" : ""}>${tagOpts}</select>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap;">${catBadge}${syncBadge}${starBtn}</div>
       <button type="button" class="btn btn-danger btn-sm" onclick="removeMediaItem('${it.id}')">🗑️ Remover</button>
     </div>`;
   }).join("");
+
+  const cloudOnlyCardsHtml = archivedRefs.map((ref, idx) => `
+    <div class="media-thumb" style="opacity:0.92; border-style:dashed;">
+      <div style="height:100px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg-input); border-radius:7px; font-size:1.5rem; color:var(--success-text);">☁️<span style="font-size:0.66rem; font-weight:700; margin-top:4px;">Cache Local Limpo</span></div>
+      <div style="font-size:0.71rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(ref.name)}">${escapeHtml(ref.name)}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="badge badge-green">Salvo no Drive</span>
+        ${ref.driveUrl ? `<a href="${escapeHtml(ref.driveUrl)}" target="_blank" rel="noopener" style="font-size:0.73rem; color:var(--accent-text); font-weight:800;">Abrir ↗</a>` : ""}
+      </div>
+    </div>
+  `).join("");
+
+  box.innerHTML = localCardsHtml + cloudOnlyCardsHtml;
 }
 
 async function removeMediaItem(id) {
   await deleteMediaItemIDB(id);
   renderLocalMediaGallery();
   showToast("🗑️ Arquivo removido do aparelho.");
+}
+
+async function purgeSyncedLocalMedia() {
+  const rec = getCurRec();
+  const items = await getMediaByPropertyIDB(rec.id);
+  const synced = items.filter(x => x.uploadedDrive);
+  if (!synced.length) {
+    showToast("Nenhum arquivo local já sincronizado para limpar neste imóvel.", true);
+    return;
+  }
+  if (!window.confirm(`Limpar do armazenamento do celular ${synced.length} arquivo(s) que JÁ estão salvos no Google Drive?\n(Os links para o Drive serão mantidos na ficha, mas fotos limpas localmente não saem na impressão offline da Vitrine).`)) return;
+
+  if (!Array.isArray(rec.syncedMediaRefs)) rec.syncedMediaRefs = [];
+  for (const it of synced) {
+    rec.syncedMediaRefs.push({
+      name: it.standardizedName || it.name,
+      category: it.category,
+      driveUrl: it.driveUrl || rec.property.driveFolderUrl || ""
+    });
+    await deleteMediaItemIDB(it.id);
+  }
+  persistVault();
+  renderLocalMediaGallery();
+  showToast(`🧹 ${synced.length} arquivo(s) limpo(s) da memória local (preservados no Google Drive)!`);
+}
+
+async function syncDriveFolderStructureOnly() {
+  const url = getWebhookUrl();
+  const authKey = sessionMasterKey || getSavedDeviceKey();
+  if (!url) { showToast("Configure primeiro a URL /exec na aba ☁️ Nuvem Google.", true); switchTab("cloud"); return; }
+  if (!authKey) { openUnlockModal("Valide sua Senha Master para organizar as pastas no Google Drive."); return; }
+
+  const rec = getCurRec();
+  showToast("📁 Criando/atualizando árvore de 4 níveis + 5 subpastas + 00_FICHA_RESUMO.txt no Drive...");
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "sync_drive_structure",
+        masterKey: authKey,
+        record: rec,
+        broker: appVault.broker
+      }),
+      redirect: "follow"
+    });
+    const rj = JSON.parse(await resp.text());
+    if (rj.status === "ok") {
+      rec.property.driveFolderId = rj.folderId || rec.property.driveFolderId;
+      rec.property.driveFolderUrl = rj.folderUrl || rec.property.driveFolderUrl;
+      rec.property.driveFolderName = rj.folderName || "";
+      rec.property.driveSubfolders = rj.subfolders || {};
+      persistVault();
+      renderLocalMediaGallery();
+      appendAudit("DRIVE_TREE", `Organizou árvore Drive: ${rj.cityFolderName} / ${rj.stageFolderName} / ${rj.folderName}`);
+      await pushToCloudInternal(authKey, false);
+      showToast("✅ Estrutura de 4 níveis + 5 subpastas + Ficha .TXT atualizada no Drive e na Planilha!");
+    } else {
+      showToast("❌ Erro no Drive: " + (rj.message || "Verifique se atualizou o Codigo.gs para V2.2"), true);
+    }
+  } catch (err) {
+    showToast("Sem conexão com o Google Apps Script no momento.", true);
+  }
 }
 
 async function uploadPropertyMediaToDrive() {
@@ -576,30 +843,67 @@ async function uploadPropertyMediaToDrive() {
   const rec = getCurRec();
   const items = await getMediaByPropertyIDB(rec.id);
   const pending = items.filter(x => !x.uploadedDrive);
-  if (!pending.length) { showToast("Todos os arquivos deste imóvel já estão no Google Drive!"); return; }
 
-  showToast(`☁️ Enviando ${pending.length} arquivo(s) para o Google Drive...`);
+  if (!pending.length) {
+    // Mesmo sem arquivos novos, sincroniza a estrutura de pastas + ficha TXT + Planilha!
+    await syncDriveFolderStructureOnly();
+    return;
+  }
+
+  showToast(`☁️ Enviando ${pending.length} arquivo(s) padronizado(s) ao Drive + sincronizando Planilha...`);
   try {
-    for (const cat of ["fotos", "docs"]) {
-      const batch = pending.filter(x => x.category === cat);
+    const seqByCat = {
+      fotos: items.filter(x => x.uploadedDrive && x.category === "fotos").length,
+      videos: items.filter(x => x.uploadedDrive && x.category === "videos").length,
+      docs: items.filter(x => x.uploadedDrive && x.category === "docs").length
+    };
+
+    for (const cat of ["fotos", "videos", "docs"]) {
+      const batch = pending.filter(x => (x.category || "fotos") === cat);
       if (!batch.length) continue;
+
+      const payloadFiles = batch.map(b => {
+        seqByCat[cat] = (seqByCat[cat] || 0) + 1;
+        const stdName = buildStandardizedDriveFileName(rec.property.code, b, seqByCat[cat]);
+        b._pendingStdName = stdName;
+        return {
+          name: b.name,
+          standardizedName: stdName,
+          tagLabel: b.tagLabel || "",
+          mimeType: b.mimeType,
+          base64: b.base64
+        };
+      });
+
       const resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           action: "upload_drive",
           masterKey: authKey,
+          record: rec,
+          broker: appVault.broker,
           propertyCode: rec.property.code,
           propertyLabel: `${rec.property.neighborhood || "Imovel"} - ${rec.property.city}-${rec.property.uf}`,
           category: cat,
-          files: batch.map(b => ({ name: b.name, mimeType: b.mimeType, base64: b.base64 }))
+          files: payloadFiles
         }),
         redirect: "follow"
       });
       const resJson = JSON.parse(await resp.text());
       if (resJson.status === "ok") {
+        if (resJson.folderId) rec.property.driveFolderId = resJson.folderId;
         if (resJson.folderUrl) rec.property.driveFolderUrl = resJson.folderUrl;
-        for (const b of batch) { b.uploadedDrive = true; await saveMediaItemIDB(b); }
+        if (resJson.folderName) rec.property.driveFolderName = resJson.folderName;
+        const upArr = Array.isArray(resJson.uploaded) ? resJson.uploaded : [];
+        for (let i = 0; i < batch.length; i++) {
+          const b = batch[i];
+          b.uploadedDrive = true;
+          b.standardizedName = b._pendingStdName || b.name;
+          if (upArr[i] && upArr[i].url) b.driveUrl = upArr[i].url;
+          delete b._pendingStdName;
+          await saveMediaItemIDB(b);
+        }
       } else {
         showToast("❌ Erro no Drive: " + (resJson.message || "Falha"), true);
         return;
@@ -607,8 +911,10 @@ async function uploadPropertyMediaToDrive() {
     }
     persistVault();
     renderLocalMediaGallery();
-    appendAudit("DRIVE_UPLOAD", `Subiu ${pending.length} arquivo(s) de ${rec.property.code} ao Google Drive.`);
-    showToast("✅ Pastas criadas e arquivos salvos no seu Google Drive!");
+    appendAudit("DRIVE_UPLOAD", `Subiu ${pending.length} arquivo(s) padronizado(s) de ${rec.property.code} ao Drive.`);
+    // Sincronização unificada: já faz o Push da Planilha em seguida para limpar "Vistoria ativa (local)"!
+    await pushToCloudInternal(authKey, false);
+    showToast("✅ Arquivos renomeados no Drive + Ficha .TXT + Planilha Google sincronizados!");
   } catch (err) {
     showToast("Sem conexão no momento; arquivos mantidos offline no aparelho.", true);
   }
@@ -1194,6 +1500,7 @@ function renderCaptureTab() {
     </div>
   `).join("");
 
+  checkAddressNumberWarning();
   renderLocalMediaGallery();
 }
 
@@ -1727,11 +2034,12 @@ function renderDocsTab() {
           <strong style="margin-left:6px;">${escapeHtml(v.clientName || "Contato")}</strong>
           <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">📅 ${escapeHtml(String(v.date || "").replace("T", " "))} ${v.clientDoc ? "• CPF: " + escapeHtml(v.clientDoc) : ""}</div>
         </div>
-        <div>${v.signed ? `<span class="badge badge-green">✍️ Assinado</span>` : `<span class="badge badge-blue">Registrado</span>`}</div>
+        <div style="display:flex; gap:5px; align-items:center;">${v.drivePdfUrl ? `<a href="${escapeHtml(v.drivePdfUrl)}" target="_blank" rel="noopener" class="badge badge-amber" style="text-decoration:none;">📄 PDF Drive ↗</a>` : ""}${v.signed ? `<span class="badge badge-green">✍️ Assinado</span>` : `<span class="badge badge-blue">Registrado</span>`}</div>
       </div>
       ${v.notes ? `<div style="font-size:0.79rem; color:var(--text-secondary); margin-top:4px;">${escapeHtml(v.notes)}</div>` : ""}
     </div>
   `).join("") : `<div style="font-size:0.8rem; color:var(--text-muted);">Nenhuma visita ou termo registrado neste imóvel ainda.</div>`;
+  renderArchivedPdfsBox();
 }
 
 async function stampSignatureAndPrint() {
@@ -1906,7 +2214,10 @@ async function printBuyerShowcaseDirect() {
   const b = appVault.broker;
   const dg = evaluatePropertyDiagnostics(rec);
   const media = await getMediaByPropertyIDB(rec.id);
-  const publicPhotos = media.filter(m => m.category === "fotos" && (m.mimeType || "").startsWith("image/")).slice(0, 4);
+  const publicPhotos = media
+    .filter(m => m.category === "fotos" && (m.mimeType || "").startsWith("image/"))
+    .sort((a, b) => Number(Boolean(b.starred)) - Number(Boolean(a.starred)))
+    .slice(0, 4);
 
   const downVal = pr.askPrice * ((Number(pr.downPct) || 20) / 100);
   const finVal = Math.max(0, pr.askPrice - downVal);
@@ -2220,11 +2531,17 @@ async function pushToCloudInternal(authKey, lockAfter = true) {
     const resp = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "push", masterKey: authKey, activePropertyId: appVault.activePropertyId, broker: appVault.broker, propertiesVault: appVault.propertiesVault }),
+      body: JSON.stringify({ action: "push", masterKey: authKey, syncActiveDriveFolder: true, activePropertyId: appVault.activePropertyId, broker: appVault.broker, propertiesVault: appVault.propertiesVault }),
       redirect: "follow"
     });
     const rj = JSON.parse(await resp.text());
     if (rj.status === "error") { showToast("❌ Recusado pelo servidor: " + (rj.message || "Senha inválida"), true); return; }
+    if (rj.activeDrive && rj.activeDrive.folderUrl) {
+      const curAct = getCurRec();
+      curAct.property.driveFolderId = rj.activeDrive.folderId || curAct.property.driveFolderId;
+      curAct.property.driveFolderUrl = rj.activeDrive.folderUrl;
+      curAct.property.driveFolderName = rj.activeDrive.folderName || curAct.property.driveFolderName;
+    }
     appVault.localDirty = false;
     appVault.visitInProgress = false;
     appVault.lastSyncLabel = "Última sincronização com Google Planilhas: " + new Date().toLocaleString("pt-BR");
@@ -2307,7 +2624,7 @@ function triggerDownload(blob, filename) {
 }
 function exportFullVaultJSON() {
   if (!isUnlocked) return;
-  triggerDownload(new Blob([JSON.stringify({ app: "ImobPro_EmanuelQuirino_V2", exportedAt: new Date().toISOString(), vault: appVault }, null, 2)], { type: "application/json" }), `ImobPro-Carteira-Backup-${new Date().toISOString().slice(0, 10)}.json`);
+  triggerDownload(new Blob([JSON.stringify({ app: "ImobPro_EmanuelQuirino_V2_2", exportedAt: new Date().toISOString(), vault: appVault }, null, 2)], { type: "application/json" }), `ImobPro-Carteira-Backup-${new Date().toISOString().slice(0, 10)}.json`);
   showToast("📦 Backup .JSON completo exportado!");
 }
 function importFullVaultJSON(ev) {
@@ -2374,7 +2691,7 @@ function exportPortfolioXLS() {
 let deferredInstallPrompt = null;
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=3").then(reg => { if (reg && reg.update) reg.update(); }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=4").then(reg => { if (reg && reg.update) reg.update(); }).catch(() => {});
   });
 }
 window.addEventListener("beforeinstallprompt", e => {
@@ -2525,4 +2842,260 @@ function renderDashboardRadarAndReadiness() {
       <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.71rem;" onclick="selectProperty('${it.propId}'); switchTab('${it.tab}');">Abrir ➔</button>
     </div>
   `).join("") : `<div style="font-size:0.78rem; color:var(--text-muted);">Nenhuma visita ou pendência pendente no momento.</div>`;
+}
+
+
+// ============================================================================
+// NOVIDADES V2.2: AVISO Nº PORTA, ARREDONDAMENTO COMERCIAL E ARQUIVAMENTO PDF NO DRIVE
+// ============================================================================
+function checkAddressNumberWarning() {
+  const addrEl = document.getElementById("pAddress");
+  const alertEl = document.getElementById("addressNumberAlert");
+  if (!addrEl || !alertEl) return;
+  const val = addrEl.value.trim();
+  const cur = getCurRec();
+  const isLot = String((cur.property && cur.property.type) || "").includes("Lote");
+  if (val.length > 3 && !/\d/.test(val) && !isLot && !val.toLowerCase().includes("s/n")) {
+    alertEl.style.display = "block";
+  } else {
+    alertEl.style.display = "none";
+  }
+}
+
+function applyCommercialRounding(mode) {
+  const rec = getCurRec();
+  const pr = rec.pricing;
+  const net = Number(pr.netOwner) || 0;
+  const pct = Number(pr.commPct) || 6;
+  if (net <= 0 || pct >= 100) return;
+  const exact = net / (1 - pct / 100);
+
+  let newAsk = Math.round(exact);
+  if (mode === "up1k") {
+    newAsk = Math.ceil(exact / 1000) * 1000;
+  } else if (mode === "margin5k") {
+    newAsk = Math.ceil((exact + 4000) / 5000) * 5000;
+  }
+
+  pr.askPrice = newAsk;
+  document.getElementById("prAskPrice").value = newAsk;
+  recalcPricingFromUI("ask");
+
+  const ownerNetNow = newAsk * (1 - pct / 100);
+  const cushion = Math.max(0, ownerNetNow - net);
+  if (mode === "exact") showToast(`🎯 Valor exato por dentro aplicado: ${formatBRL(newAsk)}`);
+  else if (mode === "up1k") showToast(`🎯 Arredondado p/ ${formatBRL(newAsk)} (Líquido dono preservado: ${formatBRL(ownerNetNow)})!`);
+  else showToast(`🎯 Anúncio em ${formatBRL(newAsk)} (+${formatBRL(cushion)} de margem p/ negociação)!`);
+}
+
+function renderArchivedPdfsBox() {
+  const box = document.getElementById("archivedPdfsBox");
+  if (!box) return;
+  const rec = getCurRec();
+  const list = Array.isArray(rec.archivedPdfs) ? rec.archivedPdfs.slice().reverse() : [];
+  if (!list.length) {
+    box.innerHTML = `<div style="font-size:0.76rem; color:var(--text-muted);">Dica V2.2: Clique em <strong>☁️ Arquivar PDF no Drive</strong> acima para salvar uma cópia oficial em <code>.pdf</code> direto na subpasta <code>03_Termos_CRECI_Assinados</code> ou <code>05_Vitrine_Comercial_PDF</code> deste imóvel!</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div style="font-size:0.75rem; font-weight:800; color:var(--accent-text); margin-bottom:5px;">☁️ PDFs Oficiais Arquivados no Google Drive deste Imóvel:</div>
+    ${list.slice(0, 5).map(d => `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 9px; background:var(--bg-card-alt); border:1px solid var(--border); border-radius:8px; font-size:0.76rem; margin-bottom:5px;">
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 <strong>${escapeHtml(d.name)}</strong> <small style="color:var(--text-muted);">(${escapeHtml(d.subfolder || "")} • ${escapeHtml(d.at || "")})</small></span>
+        <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.71rem;">Abrir PDF ↗</a>
+      </div>
+    `).join("")}
+  `;
+}
+
+function wrapSheetIntoStandalonePdfHtml(innerSheetHtml, docTitle) {
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>${escapeHtml(docTitle)}</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm 11mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #ffffff; font-size: 9.5pt; line-height: 1.46; margin: 0; padding: 0; }
+  .pdf-header { border-bottom: 2.5px solid #0f766e; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .pdf-title { font-size: 13.5pt; font-weight: bold; color: #0f172a; margin: 0; }
+  .pdf-sub { font-size: 8.5pt; color: #475569; margin-top: 3px; }
+  .pdf-tag { background: #f0fdfa; color: #0f766e; border: 1px solid #0f766e; padding: 3px 8px; border-radius: 5px; font-size: 8pt; font-weight: bold; display: inline-block; margin-top: 4px; }
+  .pdf-box { border: 1px solid #cbd5e1; border-radius: 7px; padding: 10px 12px; margin-bottom: 10px; background: #ffffff; page-break-inside: avoid; }
+  .pdf-box-title { font-size: 9.5pt; font-weight: bold; color: #0f766e; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 7px; text-transform: uppercase; }
+  .pdf-grid-4 { width: 100%; display: table; table-layout: fixed; margin-bottom: 10px; }
+  .pdf-kpi { display: table-cell; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 8px; background: #f8fafc; vertical-align: top; }
+  .pdf-kpi-lbl { font-size: 7pt; font-weight: bold; text-transform: uppercase; color: #64748b; }
+  .pdf-kpi-val { font-size: 11pt; font-weight: bold; color: #0f172a; margin-top: 2px; }
+  .pdf-table { width: 100%; border-collapse: collapse; font-size: 8.3pt; }
+  .pdf-table th { background: #e2e8f0; color: #0f172a; padding: 5px 7px; border-bottom: 1px solid #94a3b8; text-transform: uppercase; font-size: 7.4pt; text-align: left; }
+  .pdf-table td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
+  .pdf-clause { font-size: 8.4pt; color: #1e293b; text-align: justify; margin-bottom: 6px; }
+  .pdf-sig-grid { width: 100%; display: table; table-layout: fixed; margin-top: 16px; page-break-inside: avoid; }
+  .pdf-sig-box { display: table-cell; border: 1px solid #cbd5e1; border-radius: 7px; padding: 10px; text-align: center; background: #f8fafc; width: 48%; vertical-align: bottom; }
+  .pdf-sig-img { max-height: 66px; max-width: 210px; display: block; margin: 0 auto 4px; }
+  .pdf-photo-grid { display: block; margin-top: 6px; }
+  .pdf-photo-grid img { width: 48%; height: 145px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; margin: 1%; }
+  .pdf-foot { margin-top: 10px; padding-top: 6px; border-top: 1px solid #cbd5e1; font-size: 7.2pt; color: #64748b; }
+</style>
+</head>
+<body>${innerSheetHtml}</body>
+</html>`;
+}
+
+async function archiveCurrentDocToDrive() {
+  const url = getWebhookUrl();
+  const authKey = sessionMasterKey || getSavedDeviceKey();
+  if (!url) { showToast("Configure primeiro a URL /exec na aba ☁️ Nuvem Google.", true); switchTab("cloud"); return; }
+  if (!authKey) { openUnlockModal("Valide sua Senha Master para arquivar o PDF assinado no Google Drive."); return; }
+
+  const docType = document.getElementById("docTypeSelect").value;
+  const rec = getCurRec();
+  const p = rec.property;
+  const pr = rec.pricing;
+  const b = appVault.broker;
+  const nowStr = new Date().toLocaleString("pt-BR");
+  const dateSlug = new Date().toISOString().slice(0, 10);
+
+  let fileNameBase = `${p.code}_${docType.toUpperCase()}_${dateSlug}`;
+  let createdVisitRef = null;
+
+  if (docType === "vitrine") {
+    // Monta o HTML da Vitrine sem disparar window.print()
+    const c2 = rec.calcV2 || createDefaultCalcV2(pr.netOwner || 350000);
+    const dg = evaluatePropertyDiagnostics(rec);
+    const media = await getMediaByPropertyIDB(rec.id);
+    const publicPhotos = media
+      .filter(m => m.category === "fotos" && (m.mimeType || "").startsWith("image/"))
+      .sort((a, b2) => Number(Boolean(b2.starred)) - Number(Boolean(a.starred)))
+      .slice(0, 4);
+
+    const downVal = pr.askPrice * ((Number(pr.downPct) || 20) / 100);
+    const finVal = Math.max(0, pr.askPrice - downVal);
+    const itbiVal = pr.askPrice * ((Number(pr.itbiPct) || 2.5) / 100);
+    const notaryVal = pr.askPrice * ((Number(pr.notaryPct) || 2.0) / 100);
+    const n = Number(c2.finMonths) || 360;
+    const im = Math.pow(1 + ((Number(c2.finRateAnnual) || 10.5) / 100), 1 / 12) - 1;
+    const firstSac = (n > 0 ? finVal / n : 0) + (finVal * im) + (Number(c2.finMonthlyFee) || 0);
+    const photosHtml = publicPhotos.length
+      ? `<div class="pdf-box"><div class="pdf-box-title">Registro Fotográfico do Imóvel</div><div class="pdf-photo-grid">${publicPhotos.map(ph => `<img src="${ph.base64}" alt="Foto Imóvel" />`).join("")}</div></div>`
+      : "";
+
+    document.getElementById("pdfDocumentSheet").innerHTML = `
+      <div class="pdf-header">
+        <div>
+          <h1 class="pdf-title">${escapeHtml(p.title || "Apresentação Executiva de Imóvel")}</h1>
+          <div class="pdf-sub">Bairro <strong>${escapeHtml(p.neighborhood)}</strong> — <strong>${escapeHtml(p.city)}/${escapeHtml(p.uf)}</strong> • Código: <strong>${escapeHtml(p.code)}</strong></div>
+        </div>
+        <span class="pdf-tag">${escapeHtml(p.purpose.toUpperCase())}</span>
+      </div>
+      <div class="pdf-grid-4">
+        <div class="pdf-kpi"><div class="pdf-kpi-lbl">Investimento</div><div class="pdf-kpi-val">${formatBRL(pr.askPrice)}</div></div>
+        <div class="pdf-kpi"><div class="pdf-kpi-lbl">Área Priv. / Total</div><div class="pdf-kpi-val">${p.areaPriv} / ${p.areaTot} m²</div></div>
+        <div class="pdf-kpi"><div class="pdf-kpi-lbl">Configuração</div><div class="pdf-kpi-val" style="font-size:9pt;">${escapeHtml(p.rooms || "-")}</div></div>
+        <div class="pdf-kpi"><div class="pdf-kpi-lbl">Financiamento</div><div class="pdf-kpi-val" style="font-size:8.8pt;">${escapeHtml(dg.shortBadge)}</div></div>
+      </div>
+      ${photosHtml}
+      <div class="pdf-box">
+        <div class="pdf-box-title">Diferenciais, Vagas e Encargos</div>
+        <div><strong>Vagas e Posição Solar:</strong> ${escapeHtml(p.parkingSolar || "-")}</div>
+        <div style="margin-top:4px;"><strong>Destaques do Imóvel:</strong> ${escapeHtml(p.features || "Consulte detalhes na visita acompanhada.")}</div>
+        <div style="margin-top:4px;"><strong>Encargos:</strong> Condomínio: ${formatBRL(pr.condo)}/mês • IPTU: ${formatBRL(pr.iptu)}/ano</div>
+      </div>
+      <div class="pdf-box">
+        <div class="pdf-box-title">Simulação Orientativa de Aquisição & Custos (${escapeHtml(p.city)}/${escapeHtml(p.uf)})</div>
+        <table class="pdf-table">
+          <thead><tr><th>Item Simulado</th><th>Referência</th><th>Valor Estimado</th></tr></thead>
+          <tbody>
+            <tr><td>Entrada Sugerida</td><td>${pr.downPct}% do valor</td><td><strong>${formatBRL(downVal)}</strong></td></tr>
+            <tr><td>Saldo Financiável (${n} meses • ${c2.finRateAnnual}% a.a. ref.)</td><td>1ª Parcela SAC est.: ~${formatBRL(firstSac)}</td><td>${formatBRL(finVal)}</td></tr>
+            <tr><td>ITBI Municipal Estimado</td><td>~${pr.itbiPct}% (confirmar prefeitura local)</td><td>${formatBRL(itbiVal)}</td></tr>
+            <tr><td>Escritura + Registro de Imóveis</td><td>~${pr.notaryPct}% (tabela estadual estimada)</td><td>${formatBRL(notaryVal)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pdf-box" style="background:#f0fdfa; border-color:#0f766e;">
+        <div style="font-weight:bold; font-size:10pt;">Agende sua Visita: ${escapeHtml(b.name)} ${b.phone ? ("• WhatsApp: " + escapeHtml(b.phone)) : ""}</div>
+        <div style="font-size:8.3pt; color:#0f766e;">${escapeHtml(getBrokerCredentialLine())}</div>
+      </div>
+    `;
+    fileNameBase = `${p.code}_VITRINE_COMERCIAL_${(p.neighborhood || "Imovel").replace(/\s+/g, "_")}`;
+  } else {
+    const clientName = document.getElementById("docClientName").value.trim() || p.ownerName || "Cliente Signatário";
+    const clientDoc = document.getElementById("docClientDoc").value.trim() || p.ownerDoc || "Não informado";
+    const clientPhone = document.getElementById("docClientPhone").value.trim() || p.ownerPhone || "";
+    const offerVal = document.getElementById("docOfferVal").value.trim() || formatBRL(pr.askPrice);
+    const offerTerms = document.getElementById("docOfferTerms").value.trim() || "Conforme condições negociadas entre as partes.";
+    const clientSig = sigPads["sigClientCanvas"] ? sigPads["sigClientCanvas"].getDataUrl() : "";
+    const brokerSig = sigPads["sigBrokerCanvas"] ? sigPads["sigBrokerCanvas"].getDataUrl() : "";
+    const docHash = await computeSHA256Short(`${docType}|${p.code}|${clientName}|${clientDoc}|${pr.askPrice}|${nowStr}`);
+
+    if (docType === "autorizacao") {
+      rec.signatures.authSignedAt = nowStr;
+      rec.signatures.lastHash = docHash;
+      const c16 = (rec.captureChecklist || []).find(x => x.id === "c16");
+      if (c16) c16.checked = true;
+      if (p.stage === "Prospecção") p.stage = "Captado";
+      fileNameBase = `${p.code}_AUTORIZACAO_CRECI_${clientName.split(" ")[0]}_${dateSlug}`;
+    } else {
+      createdVisitRef = {
+        id: "vis_" + Date.now(),
+        date: nowStr,
+        kind: docType === "visita" ? "Ficha de Visita (Art. 727 CC)" : "Proposta Formal",
+        clientName, clientDoc, clientPhone,
+        notes: docType === "proposta" ? `Proposta: ${offerVal} — ${offerTerms}` : "Visita presencial arquivada em PDF no Google Drive.",
+        signed: Boolean(clientSig),
+        drivePdfUrl: ""
+      };
+      rec.visits.push(createdVisitRef);
+      const dd12 = (rec.dueDiligence || []).find(x => x.id === "dd12");
+      if (dd12) dd12.checked = true;
+      fileNameBase = `${p.code}_${docType === "visita" ? "TERMO_VISITA" : "PROPOSTA"}_${clientName.split(" ")[0]}_${dateSlug}`;
+    }
+    buildLegalPdfSheet({ docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, nowStr, docHash });
+  }
+
+  const sheetInner = document.getElementById("pdfDocumentSheet").innerHTML;
+  const fullHtml = wrapSheetIntoStandalonePdfHtml(sheetInner, fileNameBase);
+
+  showToast("☁️ Gerando PDF oficial e arquivando na subpasta do imóvel no Google Drive...");
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "archive_doc_drive",
+        masterKey: authKey,
+        docKind: docType,
+        fileName: fileNameBase,
+        htmlFull: fullHtml,
+        record: rec,
+        broker: b
+      }),
+      redirect: "follow"
+    });
+    const rj = JSON.parse(await resp.text());
+    if (rj.status === "ok") {
+      if (rj.folderId) rec.property.driveFolderId = rj.folderId;
+      if (rj.folderUrl) rec.property.driveFolderUrl = rj.folderUrl;
+      if (rj.folderName) rec.property.driveFolderName = rj.folderName;
+      if (!Array.isArray(rec.archivedPdfs)) rec.archivedPdfs = [];
+      rec.archivedPdfs.push({
+        name: rj.pdfName,
+        url: rj.pdfUrl,
+        subfolder: rj.subfolderName,
+        at: nowStr
+      });
+      if (createdVisitRef && rj.pdfUrl) createdVisitRef.drivePdfUrl = rj.pdfUrl;
+      persistVault();
+      appendAudit("PDF_DRIVE", `Arquivou ${rj.pdfName} em ${rj.subfolderName}.`);
+      await pushToCloudInternal(authKey, false);
+      renderAll();
+      showToast(`✅ PDF "${rj.pdfName}" salvo em ${rj.subfolderName} no Google Drive!`);
+    } else {
+      showToast("❌ Erro ao arquivar PDF: " + (rj.message || "Atualize o Codigo.gs para V2.2 no Apps Script"), true);
+    }
+  } catch (err) {
+    showToast("Falha de conexão ao arquivar PDF no Google Drive.", true);
+  }
 }

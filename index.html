@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>ImobPro EQ V2.1 — Emanuel Quirino | Gestão & Inteligência Imobiliária</title>
+  <title>ImobPro EQ V2.2 — Emanuel Quirino | Gestão & Inteligência Imobiliária</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -495,6 +495,55 @@
       box-shadow: var(--shadow); display: none; max-width: 350px;
     }
 
+
+    .drive-tree-banner {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.79rem;
+    }
+    .subfolders-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+    }
+    .round-btns-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .round-pill-btn {
+      background: var(--bg-card-alt);
+      color: var(--accent-text);
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.71rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .round-pill-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .media-star-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .media-star-btn.starred {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold-text);
+    }
+
     #pdfDocumentSheet { display: none; }
 
     @page { size: A4 portrait; margin: 12mm 11mm; }
@@ -549,7 +598,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ImobPro <span style="color:var(--gold)">EQ</span> <small style="font-size:0.68rem; color:var(--accent-text); font-weight:800;">V2.1</small></div>
+          <div class="brand-title">ImobPro <span style="color:var(--gold)">EQ</span> <small style="font-size:0.68rem; color:var(--accent-text); font-weight:800;">V2.2</small></div>
           <div class="brand-sub" id="headerBrokerSub">Corretor Emanuel Quirino • Governador Valadares/MG & Brasil</div>
         </div>
       </div>
@@ -810,7 +859,8 @@
 
           <div class="col-6">
             <label class="lbl">🔒 Endereço Exato, Número e Complemento (Sigiloso — Apenas Interno/Contrato)</label>
-            <input type="text" id="pAddress" placeholder="Rua, número, apto/bloco..." onchange="savePropFieldsFromUI()" />
+            <input type="text" id="pAddress" placeholder="Rua, número, apto/bloco..." oninput="checkAddressNumberWarning()" onchange="savePropFieldsFromUI()" />
+            <div id="addressNumberAlert" style="display:none; font-size:0.73rem; color:var(--gold-text); font-weight:700; margin-top:4px;">⚠️ Acrescente o Nº da porta / Apto / Lote para sair completo nos contratos!</div>
           </div>
           <div class="col-6">
             <label class="lbl">🔒 Nº Matrícula e Cartório de Registro de Imóveis (RI)</label>
@@ -871,16 +921,19 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">📸 Fotos da Visita & Documentos Sigilosos (Offline IndexedDB + Google Drive)</h2>
-            <div style="font-size:0.78rem; color:var(--text-muted);">Salva sem internet no subsolo/elevador e envia depois para pastas separadas no seu Google Drive.</div>
+            <h2 class="card-title">📸 Cofre de Mídia & Estrutura Corporativa Google Drive (4 Níveis + 5 Subpastas)</h2>
+            <div style="font-size:0.78rem; color:var(--text-muted);">Etiquete os arquivos p/ renomeação automática (<code>CAP-001_DOC_Matricula.pdf</code>), marque <strong>⭐ Capa</strong> p/ a Vitrine e sincronize Drive + Planilha juntos.</div>
           </div>
-          <div style="display:flex; gap:7px; flex-wrap:wrap;">
-            <label class="btn btn-primary btn-sm" style="cursor:pointer;">📷 + Foto Pública<input type="file" accept="image/*" multiple style="display:none;" onchange="handleLocalMediaSelect(event, 'fotos')" /></label>
-            <label class="btn btn-amber btn-sm" style="cursor:pointer;">🔒 + Doc Sigiloso<input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleLocalMediaSelect(event, 'docs')" /></label>
-            <button type="button" class="btn btn-blue btn-sm" onclick="uploadPropertyMediaToDrive()">☁️ Subir p/ Drive</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">📷 + Foto Vitrine<input type="file" accept="image/*" multiple style="display:none;" onchange="handleLocalMediaSelect(event, 'fotos')" /></label>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">🎬 + Vídeo/Reels<input type="file" accept="video/*" multiple style="display:none;" onchange="handleLocalMediaSelect(event, 'videos')" /></label>
+            <label class="btn btn-amber btn-sm" style="cursor:pointer;">🔒 + Doc LGPD<input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleLocalMediaSelect(event, 'docs')" /></label>
+            <button type="button" class="btn btn-secondary btn-sm" title="Cria ou reorganiza a pasta do imóvel no Drive e atualiza 00_FICHA_RESUMO.txt" onclick="syncDriveFolderStructureOnly()">📁 Organizar Pastas Drive</button>
+            <button type="button" class="btn btn-blue btn-sm" onclick="uploadPropertyMediaToDrive()">☁️ Subir Drive + Planilha</button>
+            <button type="button" class="btn btn-danger btn-sm" title="Remove do celular apenas os arquivos pesados que já estão salvos no Google Drive" onclick="purgeSyncedLocalMedia()">🧹 Limpar Cache Local</button>
           </div>
         </div>
-        <div id="driveFolderLinkBox" style="font-size:0.81rem; margin-bottom:8px;"></div>
+        <div id="driveFolderLinkBox"></div>
         <div id="localMediaGallery" class="media-grid"></div>
       </div>
     </section>
@@ -902,7 +955,15 @@
           <div class="grid grid-2" style="gap:9px;">
             <div><label class="lbl">Valor Líquido Desejado pelo Dono (R$)</label><input type="number" step="500" id="prNetOwner" onchange="recalcPricingFromUI('net')" /></div>
             <div><label class="lbl">% Honorários de Corretagem</label><input type="number" step="0.5" id="prCommPct" onchange="recalcPricingFromUI('net')" /></div>
-            <div><label class="lbl">Valor Oficial de Anúncio (R$) — Editável</label><input type="number" step="500" id="prAskPrice" onchange="recalcPricingFromUI('ask')" /></div>
+            <div>
+              <label class="lbl">Valor Oficial de Anúncio (R$) — Editável</label>
+              <input type="number" step="500" id="prAskPrice" onchange="recalcPricingFromUI('ask')" />
+              <div class="round-btns-row">
+                <button type="button" class="round-pill-btn" title="Valor matemático exato por dentro" onclick="applyCommercialRounding('exact')">🎯 Exato</button>
+                <button type="button" class="round-pill-btn" title="Arredonda p/ cima no próximo múltiplo de R$ 1.000 (preserva 100% do líquido)" onclick="applyCommercialRounding('up1k')">🎯 R$ 1 mil ↑</button>
+                <button type="button" class="round-pill-btn" title="Arredonda criando ~R$ 5 mil de margem p/ contraproposta/negociação" onclick="applyCommercialRounding('margin5k')">🎯 +Margem Negoc.</button>
+              </div>
+            </div>
             <div>
               <label class="lbl">Sua Participação na Comissão (%)</label>
               <select id="prBrokerSharePct" onchange="recalcPricingFromUI('ask')">
@@ -1147,8 +1208,10 @@
 
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-gold" onclick="stampSignatureAndPrint()">🖨️ Registrar & Gerar PDF A4</button>
-            <button type="button" class="btn btn-blue" onclick="printBuyerShowcaseDirect()">🌟 Vitrine Limpa Comprador (PDF)</button>
+            <button type="button" class="btn btn-primary" title="Converte este documento assinado em PDF oficial e salva direto na subpasta 03_Termos ou 05_Vitrine do Google Drive!" onclick="archiveCurrentDocToDrive()">☁️ Arquivar PDF no Drive</button>
+            <button type="button" class="btn btn-blue" onclick="printBuyerShowcaseDirect()">🌟 Vitrine Comprador (PDF)</button>
           </div>
+          <div id="archivedPdfsBox" style="margin-top:11px;"></div>
         </div>
 
         <div class="card">
@@ -1246,7 +1309,7 @@
   </main>
 
   <footer class="site-credits-footer">
-    <div><strong>Corretor Emanuel Quirino</strong> — ImobPro EQ V2.1 • Todos os direitos reservados.</div>
+    <div><strong>Corretor Emanuel Quirino</strong> — ImobPro EQ V2.2 • Todos os direitos reservados.</div>
     <div>🏛️ Lei 6.530/78 • Código Civil Arts. 722–729 • Lei 8.245/91 • CRECI-MG • LGPD</div>
   </footer>
 
@@ -1372,6 +1435,6 @@
 
   <div class="toast" id="toastBox"></div>
 
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

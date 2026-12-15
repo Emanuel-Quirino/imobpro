@@ -1,7 +1,7 @@
 {
-  "name": "ImobPro EQ V2.1 — Emanuel Quirino | Gestão Imobiliária",
+  "name": "ImobPro EQ V2.2 — Emanuel Quirino | Gestão Imobiliária",
   "short_name": "ImobPro EQ",
-  "description": "PWA Offline-First V2.1: Captação, ViaCEP/GPS, SAC vs Price, Yield, Ganho de Capital, Copy/Reels e Assinatura Digital",
+  "description": "PWA Offline-First V2.2: Captação, ViaCEP/GPS, SAC vs Price, Yield, Ganho de Capital, Copy/Reels e Assinatura Digital",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
