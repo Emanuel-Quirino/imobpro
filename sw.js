@@ -1,4 +1,4 @@
-const CACHE_NAME = "imobpro-eq-pwa-v2";
+const CACHE_NAME = "imobpro-eq-pwa-v3";
 const ASSETS = [
   "./",
   "./index.html",

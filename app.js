@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * IMOBPRO EQ V2.0 — EMANUEL QUIRINO | MOTOR PRINCIPAL (OFFLINE-FIRST PWA)
+ * IMOBPRO EQ V2.1 — EMANUEL QUIRINO | MOTOR PRINCIPAL (OFFLINE-FIRST PWA)
  * Compatível 100% com o cofre local V1 + Planilha/Drive/Agenda Google via POST
  * ============================================================================
  */
@@ -244,6 +244,19 @@ function loadAppVault() {
           if (!rec.property) rec.property = {};
           if (rec.property.cep === undefined) rec.property.cep = "";
           if (rec.property.gps === undefined) rec.property.gps = "";
+          if (rec.id === "cap_001") {
+            if (!rec.property.cep) rec.property.cep = "35020-590";
+            if (!rec.property.gps) rec.property.gps = "-18.857200, -41.939800";
+          } else if (rec.id === "cap_002") {
+            if (!rec.property.cep) rec.property.cep = "35010-130";
+            if (!rec.property.gps) rec.property.gps = "-18.851100, -41.945500";
+          }
+          if (rec.property.ownerPhone && /^\d{10,11}$/.test(rec.property.ownerPhone)) {
+            const d = rec.property.ownerPhone;
+            rec.property.ownerPhone = d.length === 11
+              ? d.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3")
+              : d.replace(/^(\d{2})(\d{4})(\d{4})$/, "($1) $2-$3");
+          }
         });
         return Object.assign({}, DEFAULT_VAULT, parsed);
       }
@@ -1054,6 +1067,8 @@ function renderDashboardTab() {
       <td><span class="badge ${cls}">${dg.shortBadge}</span></td>
     </tr>`;
   }).join("");
+
+  renderDashboardRadarAndReadiness();
 
   if (appVault.activeTab === "dashboard" && window.Chart) {
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
@@ -2359,7 +2374,7 @@ function exportPortfolioXLS() {
 let deferredInstallPrompt = null;
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=2").then(reg => { if (reg && reg.update) reg.update(); }).catch(() => {});
+    navigator.serviceWorker.register("./sw.js?v=3").then(reg => { if (reg && reg.update) reg.update(); }).catch(() => {});
   });
 }
 window.addEventListener("beforeinstallprompt", e => {
@@ -2392,3 +2407,122 @@ window.addEventListener("DOMContentLoaded", () => {
   initSignaturePad("sigBrokerCanvas", BROKER_SIG_KEY);
   renderAll();
 });
+
+
+function jumpToField(tabId, inputId) {
+  switchTab(tabId);
+  setTimeout(() => {
+    const el = document.getElementById(inputId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.focus();
+    }
+  }, 90);
+}
+
+function renderDashboardRadarAndReadiness() {
+  const readyGrid = document.getElementById("pdfReadinessGrid");
+  const readyBadge = document.getElementById("pdfReadyPctBadge");
+  const radarBox = document.getElementById("upcomingFollowupsBox");
+  if (!readyGrid || !radarBox) return;
+
+  const b = appVault.broker || {};
+  const cur = getCurRec();
+  const p = cur.property || {};
+  const pr = cur.pricing || {};
+  const dg = evaluatePropertyDiagnostics(cur);
+  const hasBrokerSig = Boolean(localStorage.getItem(BROKER_SIG_KEY));
+
+  const steps = [
+    {
+      label: "1. Credencial & WhatsApp",
+      ok: Boolean(b.name && b.phone && b.phone.replace(/\D/g, "").length >= 10 && (b.mode !== "estagiario" || b.supervisor)),
+      action: "jumpToField('dashboard', 'brkPhone')"
+    },
+    {
+      label: `2. Dados & CEP (${p.code})`,
+      ok: Boolean(p.title && p.city && p.neighborhood && p.cep && p.ownerName && p.ownerPhone),
+      action: "jumpToField('capture', 'pCep')"
+    },
+    {
+      label: `3. Vistoria (${dg.chkDone}/${dg.chkTotal})`,
+      ok: dg.chkDone >= 10,
+      action: "switchTab('capture')"
+    },
+    {
+      label: "4. Preço & SAC/Price",
+      ok: Number(pr.askPrice) > 0 && Number(pr.netOwner) > 0,
+      action: "switchTab('pricing')"
+    },
+    {
+      label: "5. Rubrica & Autorização",
+      ok: Boolean(dg.authSigned && hasBrokerSig),
+      action: "switchTab('docs')"
+    }
+  ];
+
+  const doneCount = steps.filter(s => s.ok).length;
+  if (readyBadge) {
+    readyBadge.className = doneCount === steps.length ? "badge badge-green" : "badge badge-amber";
+    readyBadge.textContent = `${doneCount}/${steps.length} Prontos p/ PDF`;
+  }
+
+  readyGrid.innerHTML = steps.map(s => `
+    <button type="button" class="readiness-chip ${s.ok ? 'ok' : 'pend'}" onclick="${s.action}">
+      <span>${escapeHtml(s.label)}</span>
+      <span>${s.ok ? "✅" : "✏️"}</span>
+    </button>
+  `).join("");
+
+  // Aggregate visits, follow-ups & compliance alerts across all properties
+  const radarItems = [];
+  Object.values(appVault.propertiesVault || {}).forEach(rec => {
+    const rp = rec.property || {};
+    const rdg = evaluatePropertyDiagnostics(rec);
+    (rec.visits || []).forEach(v => {
+      radarItems.push({
+        sortKey: String(v.date || ""),
+        propId: rec.id,
+        code: rp.code,
+        badgeCls: v.signed ? "badge-green" : "badge-blue",
+        badgeTxt: v.kind || "Visita",
+        text: `${v.clientName || "Contato"} • ${String(v.date || "").replace("T", " ")}`,
+        tab: "docs"
+      });
+    });
+    if (!rdg.authSigned) {
+      radarItems.push({
+        sortKey: "9999-1",
+        propId: rec.id,
+        code: rp.code,
+        badgeCls: "badge-amber",
+        badgeTxt: "CRECI",
+        text: `Colher assinatura na Autorização de Divulgação (${rp.neighborhood || rp.city})`,
+        tab: "docs"
+      });
+    }
+    if (rp.occupancy === "Alugado com Inquilino" && (rp.purpose || "").includes("Venda")) {
+      radarItems.push({
+        sortKey: "9999-2",
+        propId: rec.id,
+        code: rp.code,
+        badgeCls: "badge-red",
+        badgeTxt: "Lei 8.245/91",
+        text: `Notificar Direito de Preferência (30 dias) ao inquilino`,
+        tab: "duediligence"
+      });
+    }
+  });
+
+  radarItems.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+
+  radarBox.innerHTML = radarItems.length ? radarItems.slice(0, 6).map(it => `
+    <div class="radar-item">
+      <div style="min-width:0; flex:1;">
+        <span class="badge ${it.badgeCls}">${escapeHtml(it.code)} • ${escapeHtml(it.badgeTxt)}</span>
+        <span style="margin-left:6px; color:var(--text-secondary);">${escapeHtml(it.text)}</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:0.71rem;" onclick="selectProperty('${it.propId}'); switchTab('${it.tab}');">Abrir ➔</button>
+    </div>
+  `).join("") : `<div style="font-size:0.78rem; color:var(--text-muted);">Nenhuma visita ou pendência pendente no momento.</div>`;
+}
