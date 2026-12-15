@@ -1,0 +1,3606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>ImobPro — Emanuel Quirino | Gestão & Transações Imobiliárias</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #0b1120;
+      --bg-card: #131c31;
+      --bg-card-alt: #1a2642;
+      --bg-input: #0f172a;
+      --border: #263554;
+      --border-light: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --radius: 14px;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    body {
+      padding-top: 122px;
+      padding-bottom: 92px;
+    }
+
+    /* Topbar Fixa */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      background: rgba(11, 17, 32, 0.98);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px 0;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 40px; height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #14b8a6, #0284c7);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; color: #fff;
+      box-shadow: 0 4px 14px rgba(20, 184, 166, 0.35);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+    .brand-title { font-weight: 800; font-size: 1.06rem; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.74rem; color: var(--text-muted); }
+
+    /* Seletor de Carteira de Imóveis */
+    .prop-bar-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 999px;
+      padding: 4px 12px;
+      cursor: pointer;
+    }
+    .prop-arrow-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.8rem;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      padding: 3px 2px;
+    }
+    .prop-selected-name {
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.8rem;
+      max-width: 195px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .prop-dropdown-list {
+      display: none;
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      min-width: 300px;
+      max-width: 92vw;
+      max-height: 360px;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.7);
+      z-index: 1500;
+    }
+    .prop-dropdown-list.open { display: block; }
+    .prop-dropdown-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .prop-pm-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      font-weight: 800;
+      font-size: 0.81rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .prop-pm-plus { background: var(--accent-soft); color: #5eead4; border-color: rgba(20, 184, 166, 0.45); }
+    .prop-pm-minus { background: var(--danger-soft); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .prop-dropdown-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .prop-dropdown-item:hover { background: var(--bg-card-alt); }
+    .prop-dropdown-item.active { background: var(--accent-soft); color: #5eead4; }
+
+    .security-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sync-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .sync-status-pill.syncing { color: #5eead4; border-color: rgba(20, 184, 166, 0.45); background: rgba(20, 184, 166, 0.12); }
+    .sync-status-pill.synced { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); }
+    .sync-status-pill.pending { color: #fcd34d; border-color: rgba(245, 158, 11, 0.42); background: rgba(245, 158, 11, 0.12); }
+
+    .lock-icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 999px;
+      font-size: 1rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+    .lock-icon-btn.locked { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.38); }
+    .lock-icon-btn.unlocked { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.48); }
+    .btn-save-lock {
+      background: linear-gradient(135deg, #10b981, #0d9488);
+      color: #fff;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    .nav-wrap {
+      max-width: 1240px;
+      margin: 10px auto 0;
+      padding: 8px 0 10px;
+      border-top: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      justify-content: center;
+    }
+    @media (max-width: 920px) { .nav-tabs { justify-content: flex-start; } }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 9px 15px;
+      border-radius: 11px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #042f2e;
+      border-color: var(--accent);
+    }
+
+    .container { max-width: 1240px; margin: 16px auto; padding: 0 16px; }
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title { margin: 0; font-size: 1rem; font-weight: 800; }
+
+    .kpi-box {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 0.74rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .kpi-val { font-size: 1.42rem; font-weight: 900; margin: 4px 0 2px; }
+    .kpi-sub { font-size: 0.77rem; color: var(--accent); font-weight: 600; }
+
+    label.lbl { display: block; font-size: 0.76rem; color: var(--text-muted); font-weight: 700; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.89rem;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 68px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: #042f2e; }
+    .btn-secondary { background: var(--bg-card-alt); color: var(--text-main); border-color: var(--border-light); }
+    .btn-danger { background: var(--danger-soft); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn-amber { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245, 158, 11, 0.38); }
+    .btn-blue { background: var(--blue-soft); color: #93c5fd; border-color: rgba(59, 130, 246, 0.38); }
+    .btn-sm { padding: 6px 10px; font-size: 0.77rem; border-radius: 8px; }
+
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-teal { background: var(--accent-soft); color: #5eead4; }
+    .badge-blue { background: var(--blue-soft); color: #93c5fd; }
+    .badge-amber { background: var(--amber-soft); color: #fcd34d; }
+    .badge-green { background: var(--success-soft); color: #6ee7b7; }
+    .badge-red { background: var(--danger-soft); color: #fca5a5; }
+
+    /* Semáforo Jurídico & Alertas Legais */
+    .semaforo-banner {
+      border-radius: 13px;
+      padding: 15px 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .semaforo-green { background: rgba(16, 185, 129, 0.11); border-color: rgba(16, 185, 129, 0.45); }
+    .semaforo-amber { background: rgba(245, 158, 11, 0.11); border-color: rgba(245, 158, 11, 0.45); }
+    .semaforo-red { background: rgba(239, 68, 68, 0.11); border-color: rgba(239, 68, 68, 0.45); }
+
+    .legal-alert {
+      background: rgba(245, 158, 11, 0.1);
+      border-left: 4px solid var(--amber);
+      border-radius: 9px;
+      padding: 10px 13px;
+      font-size: 0.81rem;
+      color: #fde68a;
+      margin-top: 10px;
+    }
+    .legal-alert.danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-left-color: var(--danger);
+      color: #fecaca;
+    }
+    .legal-alert.info {
+      background: rgba(59, 130, 246, 0.12);
+      border-left-color: var(--blue);
+      color: #bfdbfe;
+    }
+
+    /* Checklist Interativo */
+    .cat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .cat-pill {
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: var(--bg-card-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 0.81rem;
+      cursor: pointer;
+    }
+    .cat-pill.active {
+      background: linear-gradient(135deg, #14b8a6, #0284c7);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .chk-item {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      transition: 0.18s ease;
+    }
+    .chk-item.done {
+      border-color: rgba(16, 185, 129, 0.48);
+      background: rgba(6, 78, 59, 0.18);
+    }
+    .chk-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .chk-title { font-weight: 800; font-size: 0.91rem; color: var(--text-main); }
+    .chk-item.done .chk-title { color: #6ee7b7; }
+    .chk-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; }
+    .chk-note-input {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      padding: 7px 10px;
+      background: rgba(15, 23, 42, 0.75);
+    }
+    .check-btn {
+      width: 42px; height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .check-btn.done { background: var(--success); color: #022c22; border-color: var(--success); }
+
+    /* Galeria Offline IndexedDB */
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .media-thumb {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .media-thumb img {
+      width: 100%;
+      height: 105px;
+      object-fit: cover;
+      border-radius: 7px;
+      background: #090d16;
+    }
+
+    /* Quadros de Assinatura Touch/Mouse */
+    .sig-pad-wrap {
+      background: #f8fafc;
+      border: 2px dashed #64748b;
+      border-radius: 11px;
+      padding: 6px;
+      position: relative;
+    }
+    canvas.sig-canvas {
+      width: 100%;
+      height: 155px;
+      display: block;
+      background: #ffffff;
+      border-radius: 8px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 10px 11px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--text-muted); font-size: 0.74rem; text-transform: uppercase; background: rgba(15, 23, 42, 0.55); }
+
+    .chart-box { position: relative; height: 250px; width: 100%; }
+
+    .cloud-locked-gate {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px dashed var(--border-light);
+      border-radius: 12px;
+      padding: 26px;
+      text-align: center;
+    }
+
+    .site-credits-footer {
+      max-width: 1240px;
+      margin: 24px auto 12px;
+      padding: 12px 16px;
+      border-top: 1px solid rgba(51, 65, 85, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Barra Fixa Inferior de Campo */
+    .field-action-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 1000;
+      background: rgba(9, 14, 26, 0.98);
+      backdrop-filter: blur(14px);
+      border-top: 2px solid var(--accent);
+      padding: 8px 16px;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.65);
+    }
+    .field-action-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 2000;
+      display: none;
+      overflow-y: auto;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      max-width: 540px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .toast {
+      position: fixed;
+      top: 128px;
+      right: 16px;
+      z-index: 2500;
+      background: #1e293b;
+      border-left: 4px solid var(--accent);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      display: none;
+      max-width: 350px;
+    }
+
+    #pdfDocumentSheet { display: none; }
+
+    @page {
+      size: A4 portrait;
+      margin: 12mm 11mm;
+    }
+
+    @media print {
+      .topbar, .field-action-bar, .site-credits-footer, .modal-backdrop, .toast, .prop-dropdown-list, .container > .tab-panel {
+        display: none !important;
+      }
+      #pdfDocumentSheet {
+        display: block !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        width: 100%;
+        font-size: 9.5pt;
+        line-height: 1.48;
+      }
+      html, body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .pdf-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0f766e; padding-bottom: 8px; margin-bottom: 12px; }
+      .pdf-title { font-size: 14pt; font-weight: 900; color: #0f172a; margin: 0; }
+      .pdf-sub { font-size: 8.5pt; color: #475569; margin-top: 2px; }
+      .pdf-tag { background: #f0fdfa; color: #0f766e; border: 1px solid #0f766e; padding: 3px 9px; border-radius: 6px; font-size: 8pt; font-weight: 800; }
+      .pdf-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #ffffff; break-inside: avoid; }
+      .pdf-box-title { font-size: 9.5pt; font-weight: 800; color: #0f766e; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 7px; text-transform: uppercase; }
+      .pdf-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .pdf-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+      .pdf-kpi { border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 9px; background: #f8fafc; }
+      .pdf-kpi-lbl { font-size: 7pt; font-weight: 800; text-transform: uppercase; color: #64748b; }
+      .pdf-kpi-val { font-size: 11.5pt; font-weight: 900; color: #0f172a; margin-top: 2px; }
+      .pdf-table { width: 100%; border-collapse: collapse; font-size: 8.3pt; }
+      .pdf-table th { background: #e2e8f0 !important; color: #0f172a !important; padding: 5px 7px; border-bottom: 1px solid #94a3b8; text-transform: uppercase; font-size: 7.4pt; }
+      .pdf-table td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
+      .pdf-clause { font-size: 8.4pt; color: #1e293b; text-align: justify; margin-bottom: 6px; }
+      .pdf-sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; break-inside: avoid; }
+      .pdf-sig-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; background: #f8fafc; }
+      .pdf-sig-img { max-height: 68px; max-width: 220px; object-fit: contain; display: block; margin: 0 auto 4px; }
+      .pdf-photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+      .pdf-photo-grid img { width: 100%; height: 155px; object-fit: cover; border-radius: 7px; border: 1px solid #cbd5e1; }
+      .pdf-foot { margin-top: 10px; padding-top: 6px; border-top: 1px solid #cbd5e1; font-size: 7.3pt; color: #64748b; display: flex; justify-content: space-between; }
+    }
+
+    @media (max-width: 640px) {
+      .modal-backdrop.open { align-items: flex-start; padding-top: 135px; padding-bottom: 100px; }
+      .kpi-val { font-size: 1.22rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar" id="mainHeader">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-label="ImobPro">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1"/><path d="M14 9h1"/><path d="M9 13h1"/><path d="M14 13h1"/><path d="M10 21v-4h4v4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">ImobPro <span style="color:var(--accent)">EQ</span></div>
+          <div class="brand-sub" id="headerBrokerSub">Corretor Emanuel Quirino • Governador Valadares/MG & Brasil</div>
+        </div>
+      </div>
+
+      <div class="security-bar">
+        <div class="prop-bar-wrap" id="propBarWrap" onclick="togglePropertyDropdown(event)">
+          <button type="button" class="prop-arrow-btn">
+            <span>🏠 IMÓVEL</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <span class="prop-selected-name" id="propSelectedLabel"></span>
+        </div>
+
+        <span id="syncStatusPill" class="sync-status-pill" title="Status de sincronização com a Nuvem Google">☁️ Local</span>
+        <button type="button" id="btnInstallPwa" class="btn btn-primary btn-sm" style="display:none; border-radius:999px;" onclick="triggerPwaInstall()">
+          📲 Instalar App
+        </button>
+        <button type="button" id="btnLockToggle" class="lock-icon-btn locked" title="Bloqueado / Desbloquear com Senha Master" onclick="handleLockButtonClick()">
+          🔒
+        </button>
+        <button type="button" id="btnSaveAndLock" class="btn-save-lock" style="display:none;" onclick="saveCloudAndLock()">
+          💾 Salvar na Nuvem e Bloquear
+        </button>
+      </div>
+    </div>
+
+    <div class="nav-wrap">
+      <div class="nav-tabs" id="navTabs">
+        <button type="button" class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Painel & Funil</button>
+        <button type="button" class="tab-btn" data-tab="capture" onclick="switchTab('capture')">📋 Captação & Vistoria</button>
+        <button type="button" class="tab-btn" data-tab="pricing" onclick="switchTab('pricing')">💰 Precificação & Custos</button>
+        <button type="button" class="tab-btn" data-tab="duediligence" onclick="switchTab('duediligence')">🛡️ Due Diligence & Leis</button>
+        <button type="button" class="tab-btn" data-tab="docs" onclick="switchTab('docs')">✍️ Termos, Assinatura & PDFs</button>
+        <button type="button" class="tab-btn" data-tab="cloud" onclick="switchTab('cloud')">☁️ Nuvem Google</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Dropdown Carteira de Imóveis -->
+  <div class="prop-dropdown-list" id="propDropdownList" role="menu">
+    <div class="prop-dropdown-actions">
+      <button type="button" class="prop-pm-btn prop-pm-plus" onclick="requestMasterAction('add_property', event)">➕ Novo Imóvel</button>
+      <button type="button" class="prop-pm-btn prop-pm-minus" onclick="requestMasterAction('delete_property', event)">➖ Excluir</button>
+    </div>
+    <input type="text" id="propSearchInput" placeholder="🔍 Filtrar por código, bairro ou cidade..." style="margin-bottom:8px; font-size:0.8rem; padding:7px 9px;" oninput="renderPropertyDropdownItems(this.value)" onclick="event.stopPropagation()" />
+    <div id="propDropdownItems"></div>
+  </div>
+
+  <!-- Lista de Cidades Sugeridas (MG + Polos Nacionais, aceita qualquer cidade digitada) -->
+  <datalist id="brazilCitiesList">
+    <option value="Governador Valadares"></option>
+    <option value="Ipatinga"></option>
+    <option value="Coronel Fabriciano"></option>
+    <option value="Timóteo"></option>
+    <option value="Teófilo Otoni"></option>
+    <option value="Caratinga"></option>
+    <option value="Belo Horizonte"></option>
+    <option value="Nova Lima"></option>
+    <option value="Contagem"></option>
+    <option value="Uberlândia"></option>
+    <option value="Juiz de Fora"></option>
+    <option value="Montes Claros"></option>
+    <option value="Vitória"></option>
+    <option value="Vila Velha"></option>
+    <option value="Guarapari"></option>
+    <option value="São Paulo"></option>
+    <option value="Rio de Janeiro"></option>
+    <option value="Porto Seguro"></option>
+    <option value="Florianópolis"></option>
+  </datalist>
+
+  <main class="container">
+    <div id="pdfDocumentSheet" aria-hidden="true"></div>
+
+    <!-- ABA 1: PAINEL & FUNIL -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="grid grid-4" id="dashboardKpis" style="margin-bottom:16px;"></div>
+
+      <div class="grid grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🪪 Credencial Profissional & Conformidade CRECI</h2>
+            <span class="badge badge-teal" id="brokerStatusBadge">CRECI-MG</span>
+          </div>
+          <div class="grid grid-2" style="gap:10px;">
+            <div>
+              <label class="lbl">Nome Profissional (Obrigatório em Anúncios)</label>
+              <input type="text" id="brkName" onchange="updateBrokerFromUI()" />
+            </div>
+            <div>
+              <label class="lbl">Modalidade de Inscrição (Lei 6.530/78)</label>
+              <select id="brkMode" onchange="updateBrokerFromUI()">
+                <option value="estagiario">Estagiário TTI (CRECI-MG Estágio)</option>
+                <option value="definitivo">Corretor de Imóveis (CRECI Definitivo)</option>
+              </select>
+            </div>
+            <div>
+              <label class="lbl">Nº Registro CRECI / Região (Ex.: MG-00000)</label>
+              <input type="text" id="brkCreci" placeholder="Ex.: CRECI-MG 00000 ou Protocolo TTI" onchange="updateBrokerFromUI()" />
+            </div>
+            <div>
+              <label class="lbl">UF Principal do CRECI</label>
+              <select id="brkUfBase" onchange="updateBrokerFromUI()">
+                <option value="MG">MG — CRECI 4ª Região</option>
+                <option value="ES">ES — CRECI 13ª Região</option>
+                <option value="SP">SP — CRECI 2ª Região</option>
+                <option value="RJ">RJ — CRECI 1ª Região</option>
+                <option value="BA">BA — CRECI 9ª Região</option>
+                <option value="SC">SC — CRECI 11ª Região</option>
+                <option value="GO">GO — CRECI 5ª Região</option>
+                <option value="PR">PR — CRECI 6ª Região</option>
+              </select>
+            </div>
+            <div id="supervisorBox" style="grid-column: 1 / -1;">
+              <label class="lbl">Supervisor Responsável / Imobiliária (Exigido no Estágio TTI)</label>
+              <input type="text" id="brkSupervisor" placeholder="Ex.: Imobiliária Parceira — CRECI-MG PJ 0000" onchange="updateBrokerFromUI()" />
+            </div>
+            <div>
+              <label class="lbl">WhatsApp Comercial (DDD + Número)</label>
+              <input type="text" id="brkPhone" placeholder="Ex.: 33999990000" onchange="updateBrokerFromUI()" />
+            </div>
+            <div>
+              <label class="lbl">CPF / CNPJ do Corretor</label>
+              <input type="text" id="brkDoc" placeholder="000.000.000-00" onchange="updateBrokerFromUI()" />
+            </div>
+            <div>
+              <label class="lbl">Cidade Base Atual</label>
+              <input type="text" id="brkCityBase" list="brazilCitiesList" onchange="updateBrokerFromUI()" />
+            </div>
+            <div>
+              <label class="lbl">Outras Praças de Atuação</label>
+              <input type="text" id="brkRegions" placeholder="Ex.: Vale do Rio Doce, BH, Litoral ES" onchange="updateBrokerFromUI()" />
+            </div>
+          </div>
+          <div class="legal-alert info" id="creciRuleNotice"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📈 Funil da Carteira Imobiliária</h2>
+            <span class="badge badge-blue" id="totalPropsBadge">0 imóveis</span>
+          </div>
+          <div class="chart-box"><canvas id="chartFunnel"></canvas></div>
+          <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:0.8rem; color:var(--text-muted);">Atalho rápido para roteiros consultivos anti-invasivos:</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openScriptsModal()">💬 Roteiros de Abordagem (FSBO)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">🏙️ VGV sob Gestão por Cidade / Praça (R$)</h2></div>
+          <div class="chart-box"><canvas id="chartCities"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">🗂️ Visão Geral Rápida da Carteira</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Código</th><th>Imóvel / Praça</th><th>Etapa</th><th>Anúncio</th><th>Financ.</th></tr>
+              </thead>
+              <tbody id="portfolioQuickTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: CAPTAÇÃO & VISTORIA -->
+    <section id="tab-capture" class="tab-panel" style="display:none;">
+      <div id="semaforoContainer"></div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="propHeaderTitle">🏠 Cadastro Técnico do Imóvel</h2>
+            <div style="font-size:0.79rem; color:var(--text-muted);">Dados sigilosos (endereço exato, matrícula e proprietário) ficam protegidos e NÃO saem na Vitrine do Comprador.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openScriptsModal()">💬 Script Proprietário</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="finishVisitAndSync()">✅ Concluir Vistoria & Salvar</button>
+          </div>
+        </div>
+
+        <div class="grid grid-4" style="gap:10px;">
+          <div><label class="lbl">Código Interno</label><input type="text" id="pCode" onchange="savePropFieldsFromUI()" /></div>
+          <div>
+            <label class="lbl">Etapa no Funil</label>
+            <select id="pStage" onchange="savePropFieldsFromUI()">
+              <option value="Prospecção">1. Prospecção (FSBO)</option>
+              <option value="Captado">2. Captado (Autorizado)</option>
+              <option value="Em Visitas">3. Em Visitas</option>
+              <option value="Proposta">4. Em Proposta / Due Diligence</option>
+              <option value="Fechado">5. Fechado / Vendido / Alugado</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">Finalidade</label>
+            <select id="pPurpose" onchange="savePropFieldsFromUI()">
+              <option value="Venda">Venda</option>
+              <option value="Locação">Locação (Lei 8.245/91)</option>
+              <option value="Venda e Locação">Venda e Locação</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">Tipologia</label>
+            <select id="pType" onchange="savePropFieldsFromUI()">
+              <option value="Urbano - Apartamento">Urbano — Apartamento</option>
+              <option value="Urbano - Casa">Urbano — Casa / Sobrado</option>
+              <option value="Urbano - Cobertura">Urbano — Cobertura</option>
+              <option value="Lote / Terreno">Lote / Terreno Urbano</option>
+              <option value="Comercial / Sala / Loja">Comercial — Sala / Loja / Galpão</option>
+              <option value="Imóvel Rural">Rural — Sítio / Chácara / Fazenda</option>
+            </select>
+          </div>
+
+          <div style="grid-column: span 2;">
+            <label class="lbl">Título Comercial do Anúncio (Público)</label>
+            <input type="text" id="pTitle" placeholder="Ex.: Apto 3 Quartos (1 Suíte) c/ Varanda Gourmet" onchange="savePropFieldsFromUI()" />
+          </div>
+          <div>
+            <label class="lbl">Cidade do Imóvel</label>
+            <input type="text" id="pCity" list="brazilCitiesList" placeholder="Ex.: Governador Valadares" onchange="savePropFieldsFromUI()" />
+          </div>
+          <div>
+            <label class="lbl">UF</label>
+            <select id="pUf" onchange="savePropFieldsFromUI()">
+              <option value="MG">MG</option><option value="ES">ES</option><option value="SP">SP</option><option value="RJ">RJ</option>
+              <option value="BA">BA</option><option value="SC">SC</option><option value="PR">PR</option><option value="GO">GO</option>
+              <option value="DF">DF</option><option value="RS">RS</option><option value="PE">PE</option><option value="CE">CE</option>
+              <option value="MT">MT</option><option value="MS">MS</option><option value="PA">PA</option><option value="AM">AM</option>
+              <option value="TO">TO</option><option value="MA">MA</option><option value="PB">PB</option><option value="RN">RN</option>
+              <option value="AL">AL</option><option value="SE">SE</option><option value="PI">PI</option><option value="RO">RO</option>
+              <option value="AC">AC</option><option value="AP">AP</option><option value="RR">RR</option>
+            </select>
+          </div>
+
+          <div><label class="lbl">Bairro / Região (Público)</label><input type="text" id="pNeighborhood" onchange="savePropFieldsFromUI()" /></div>
+          <div style="grid-column: span 2;">
+            <label class="lbl">🔒 Endereço Exato e Complemento (Sigiloso — Interno/Contrato)</label>
+            <input type="text" id="pAddress" placeholder="Rua, número, apto/bloco..." onchange="savePropFieldsFromUI()" />
+          </div>
+          <div>
+            <label class="lbl">🔒 Nº Matrícula e Cartório RI</label>
+            <input type="text" id="pMatricula" placeholder="Ex.: Mat. 45.120 - 1º CRI GV" onchange="savePropFieldsFromUI()" />
+          </div>
+
+          <div><label class="lbl">Área Privativa / Construída (m²)</label><input type="number" step="0.1" id="pAreaPriv" onchange="savePropFieldsFromUI()" /></div>
+          <div><label class="lbl">Área Total / Terreno (m²)</label><input type="number" step="0.1" id="pAreaTot" onchange="savePropFieldsFromUI()" /></div>
+          <div><label class="lbl">Quartos / Suítes / Banheiros</label><input type="text" id="pRooms" placeholder="Ex.: 3Q (1 Suíte) • 2 Banh" onchange="savePropFieldsFromUI()" /></div>
+          <div><label class="lbl">Vagas de Garagem & Sol</label><input type="text" id="pParkingSolar" placeholder="Ex.: 2 vagas livres • Sol da manhã" onchange="savePropFieldsFromUI()" /></div>
+
+          <div>
+            <label class="lbl">Situação de Ocupação</label>
+            <select id="pOccupancy" onchange="savePropFieldsFromUI()">
+              <option value="Desocupado">Desocupado (Chave fácil)</option>
+              <option value="Ocupado pelo Proprietário">Ocupado pelo Proprietário</option>
+              <option value="Alugado com Inquilino">Alugado com Inquilino (Lei 8.245/91)</option>
+            </select>
+          </div>
+          <div><label class="lbl">🔒 Proprietário(a) Nome Completo</label><input type="text" id="pOwnerName" onchange="savePropFieldsFromUI()" /></div>
+          <div><label class="lbl">🔒 CPF/CNPJ do Proprietário</label><input type="text" id="pOwnerDoc" onchange="savePropFieldsFromUI()" /></div>
+          <div><label class="lbl">🔒 WhatsApp do Proprietário</label><input type="text" id="pOwnerPhone" placeholder="Ex.: 33988887777" onchange="savePropFieldsFromUI()" /></div>
+
+          <div>
+            <label class="lbl">Estado Civil & Regime de Bens</label>
+            <select id="pMarital" onchange="savePropFieldsFromUI()">
+              <option value="Solteiro(a)">Solteiro(a) / Divorciado(a) / Viúvo(a)</option>
+              <option value="Casado(a) - Comunhão Parcial">Casado(a) — Comunhão Parcial</option>
+              <option value="Casado(a) - Comunhão Universal">Casado(a) — Comunhão Universal</option>
+              <option value="Casado(a) - Separação Total">Casado(a) — Separação Total Convencional</option>
+              <option value="União Estável">União Estável</option>
+              <option value="Pessoa Jurídica (PJ)">Pessoa Jurídica (Contrato Social)</option>
+            </select>
+          </div>
+          <div><label class="lbl">🔒 Nome e CPF do Cônjuge (Outorga)</label><input type="text" id="pSpouse" placeholder="Obrigatório se casado/união estável" onchange="savePropFieldsFromUI()" /></div>
+          <div style="grid-column: span 2;">
+            <label class="lbl">O que fica no imóvel / Diferenciais Comerciais (Vai para a Vitrine)</label>
+            <input type="text" id="pFeatures" placeholder="Ex.: Móveis planejados na cozinha e suíte, 2 ar-condicionados, cortina de vidro..." onchange="savePropFieldsFromUI()" />
+          </div>
+        </div>
+
+        <div id="dynamicLegalAlerts"></div>
+      </div>
+
+      <!-- Checklist Interativo de Visita de Captação -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">✅ Checklist Completo de Visita de Captação</h2>
+            <div style="font-size:0.8rem; color:var(--text-muted);" id="captureProgressSub">0/16 itens verificados</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addCustomChecklistItem()">➕ Novo Item</button>
+          </div>
+        </div>
+
+        <div class="cat-pills" id="checklistCatBar"></div>
+        <div id="checklistItemsContainer"></div>
+      </div>
+
+      <!-- Cofre Offline de Fotos & Documentos (IndexedDB + Google Drive) -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📸 Fotos da Visita & Documentos Sigilosos (Offline + Google Drive)</h2>
+            <div style="font-size:0.79rem; color:var(--text-muted);">Funciona sem sinal no subsolo/elevador (salvo no IndexedDB do aparelho) e sobe depois para pastas separadas no seu Google Drive.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+              📷 + Foto Pública (Vitrine)
+              <input type="file" accept="image/*" multiple style="display:none;" onchange="handleLocalMediaSelect(event, 'fotos')" />
+            </label>
+            <label class="btn btn-amber btn-sm" style="cursor:pointer;">
+              🔒 + Doc Sigiloso (Matrícula/IPTU)
+              <input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleLocalMediaSelect(event, 'docs')" />
+            </label>
+            <button type="button" class="btn btn-blue btn-sm" onclick="uploadPropertyMediaToDrive()">☁️ Subir Tudo p/ Google Drive</button>
+          </div>
+        </div>
+        <div id="driveFolderLinkBox" style="font-size:0.82rem; margin-bottom:8px;"></div>
+        <div id="localMediaGallery" class="media-grid"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: PRECIFICAÇÃO & CUSTOS -->
+    <section id="tab-pricing" class="tab-panel" style="display:none;">
+      <div class="grid grid-4" id="pricingKpis" style="margin-bottom:16px;"></div>
+
+      <div class="grid grid-2" style="margin-bottom:16px;">
+        <!-- Calculadora de Honorários por Dentro vs Por Fora -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🧮 Honorários CRECI-MG ("Por Dentro" vs "Por Fora")</h2>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="applyCreciPreset(6)">Urbano 6%</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="applyCreciPreset(8)">Rural 8%</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="applyCreciPreset(10)">Rural/Lote 10%</button>
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="gap:10px;">
+            <div>
+              <label class="lbl">Valor Líquido Desejado pelo Proprietário (R$)</label>
+              <input type="number" step="500" id="prNetOwner" onchange="recalcPricingFromUI('net')" />
+            </div>
+            <div>
+              <label class="lbl">% Honorários de Corretagem</label>
+              <input type="number" step="0.5" id="prCommPct" onchange="recalcPricingFromUI('net')" />
+            </div>
+            <div>
+              <label class="lbl">Valor Oficial de Anúncio (R$) — Editável</label>
+              <input type="number" step="500" id="prAskPrice" onchange="recalcPricingFromUI('ask')" />
+            </div>
+            <div>
+              <label class="lbl">Sua Participação na Comissão (%)</label>
+              <select id="prBrokerSharePct" onchange="recalcPricingFromUI('ask')">
+                <option value="100">100% — Venda Direta Individual</option>
+                <option value="50">50% — Parceria Co-Corretagem (Fifty Art. 728 CC)</option>
+                <option value="40">40% — Divisão c/ Imobiliária</option>
+                <option value="30">30% — Captação + Venda por Colega</option>
+                <option value="20">20% — Apenas Captação na Imobiliária</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="commissionMathExplain" class="legal-alert info" style="margin-top:12px;"></div>
+        </div>
+
+        <!-- Simulador de Custos do Comprador (ITBI Municipal + Cartório) & Locação -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🏛️ Custos de Transação (Venda) & Regras de Locação</h2>
+            <span class="badge badge-amber" id="cityTaxBadge">Governador Valadares/MG</span>
+          </div>
+
+          <div class="grid grid-2" style="gap:10px;">
+            <div>
+              <label class="lbl">Alíquota ITBI Municipal (% — Verifique Prefeitura)</label>
+              <input type="number" step="0.1" id="prItbiPct" onchange="recalcPricingFromUI('ask')" />
+            </div>
+            <div>
+              <label class="lbl">Escritura + Registro + Certidões (% Estimado UF)</label>
+              <input type="number" step="0.1" id="prNotaryPct" onchange="recalcPricingFromUI('ask')" />
+            </div>
+            <div>
+              <label class="lbl">% Entrada Simulada (Financiamento)</label>
+              <input type="number" step="1" id="prDownPct" onchange="recalcPricingFromUI('ask')" />
+            </div>
+            <div>
+              <label class="lbl">Condomínio Mensal (R$) / IPTU Anual (R$)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="number" id="prCondo" placeholder="Cond." onchange="recalcPricingFromUI('ask')" />
+                <input type="number" id="prIptu" placeholder="IPTU/ano" onchange="recalcPricingFromUI('ask')" />
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+            <label class="lbl">🔑 Se Locação (Lei 8.245/91): Aluguel Mensal & Garantia Única (Art. 37)</label>
+            <div class="grid grid-2" style="gap:10px;">
+              <input type="number" id="prRentVal" placeholder="Aluguel R$/mês" onchange="recalcPricingFromUI('ask')" />
+              <select id="prRentGuarantee" onchange="recalcPricingFromUI('ask')">
+                <option value="Seguro-Fiança">Seguro-Fiança Locatícia</option>
+                <option value="Caução (até 3 aluguéis)">Caução (Máx. 3 meses — Art. 38 §2º)</option>
+                <option value="Fiador com Imóvel Quitado">Fiador com Imóvel Registrado</option>
+                <option value="Título de Capitalização">Cessão Fiduciária / Capitalização</option>
+                <option value="DUPLA_INVALIDA">⚠️ Caução + Fiador (Testar Trava Legal)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="buyerCostsSummary" style="margin-top:12px; font-size:0.83rem;"></div>
+        </div>
+      </div>
+
+      <!-- Avaliação Mercadológica Comparativa (R$/m² - Base PTAM) -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📊 Estudo Comparativo de Mercado (R$/m² — Argumentação c/ Proprietário)</h2>
+            <div style="font-size:0.79rem; color:var(--text-muted);">Compare até 3 imóveis similares no mesmo bairro/cidade para demonstrar tecnicamente o preço justo ao proprietário.</div>
+          </div>
+          <span class="badge badge-teal" id="cmaVerdictBadge">Análise de Mercado</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Amostra Comparável (Mesma Região/Padrão)</th><th>Área (m²)</th><th>Valor Anunciado/Vendido (R$)</th><th>R$ / m²</th></tr>
+            </thead>
+            <tbody id="cmaTableBody"></tbody>
+          </table>
+        </div>
+        <div id="cmaSummaryFooter" style="margin-top:12px; font-size:0.84rem; color:var(--text-muted);"></div>
+      </div>
+    </section>
+
+    <!-- ABA 4: DUE DILIGENCE & LEIS -->
+    <section id="tab-duediligence" class="tab-panel" style="display:none;">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🛡️ Auditoria Jurídica Pré-Fechamento (Art. 723 Código Civil)</h2>
+            <div style="font-size:0.8rem; color:var(--text-muted);">Pelo Art. 723 do Código Civil, o corretor deve prestar ao cliente todas as informações sobre a segurança e os riscos do negócio.</div>
+          </div>
+          <span class="badge badge-teal" id="ddScoreBadge">0% Concluído</span>
+        </div>
+
+        <div style="background:#090d16; height:11px; border-radius:99px; overflow:hidden; margin-bottom:14px;">
+          <div id="ddProgressBar" style="height:100%; width:0%; background:linear-gradient(90deg,#f59e0b,#10b981); transition:0.25s;"></div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <a href="https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PF/Emitir" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">🔗 CND Receita Federal</a>
+          <a href="https://cndt-certidao.tst.jus.br/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">🔗 CNDT Trabalhista (TST)</a>
+          <a href="https://rupe.tjmg.jus.br/rupe/portaljus/intranet/principal.rupe" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">🔗 Certidão Judicial TJMG</a>
+          <a href="https://portal.trf6.jus.br/certidao-online/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">🔗 Certidão Federal TRF6 (MG)</a>
+          <a href="https://www.crecimg.gov.br/" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">🔗 Portal CRECI-MG</a>
+        </div>
+
+        <div id="dueDiligenceContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">⚖️ Base Legal Aplicada no Sistema (Consulta Rápida de Campo)</h2></div>
+        <div class="grid grid-2" style="gap:10px;">
+          <div class="kpi-box">
+            <div class="kpi-label">Lei 6.530/78 & Res. COFECI 458/95 + 1.065/07</div>
+            <div style="font-size:0.82rem; margin-top:5px; color:#cbd5e1;">Proíbe anunciar imóvel sem autorização escrita do proprietário e exige nome/sigla CRECI (ex: CRECI-MG) em toda peça publicitária. Estagiário TTI atua sob supervisão de corretor/imobiliária habilitada.</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Código Civil — Arts. 722 a 729 (Corretagem)</div>
+            <div style="font-size:0.82rem; margin-top:5px; color:#cbd5e1;">Art. 723: dever de diligência e transparência sobre riscos. Art. 727: garante comissão se o dono fechar direto após aproximação útil comprovada (Ficha de Visita!). Art. 728: divisão igualitária na co-corretagem salvo ajuste diverso.</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Lei do Inquilinato — Lei 8.245/91</div>
+            <div style="font-size:0.82rem; margin-top:5px; color:#cbd5e1;">Art. 27/28: inquilino tem direito de preferência com prazo de 30 dias para resposta. Art. 23, IX: visitas combinadas previamente. Art. 37, parágrafo único: é nula de pleno direito mais de uma modalidade de garantia no mesmo contrato.</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Atuação Fora da Cidade / Outros Estados</div>
+            <div style="font-size:0.82rem; margin-top:5px; color:#cbd5e1;">Sua inscrição no CRECI-MG vale em todos os 853 municípios de Minas Gerais (GV, BH, Ipatinga, Triângulo, etc.). Para imóveis em outra UF (ex: ES, BA, SP), use inscrição eventual/secundária no CRECI de destino ou parceria formal (Art. 728 CC) com corretor local.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 5: TERMOS, ASSINATURA & PDFS -->
+    <section id="tab-docs" class="tab-panel" style="display:none;">
+      <div class="grid grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">✍️ Assinatura Digital na Tela (MP 2.200-2/01 & Lei 14.063/20)</h2>
+            <span class="badge badge-green" id="sigHashBadge">Integridade SHA-256</span>
+          </div>
+
+          <div class="grid grid-2" style="gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="lbl">Tipo de Termo p/ Assinar e Gerar PDF</label>
+              <select id="docTypeSelect" onchange="updateDocFormUI()">
+                <option value="autorizacao">1. Autorização de Divulgação/Venda (Proprietário)</option>
+                <option value="visita">2. Ficha / Termo de Visita (Comprador — Art. 727 CC)</option>
+                <option value="proposta">3. Proposta Formal de Compra / Locação</option>
+                <option value="vitrine">4. Vitrine Executiva do Imóvel (Ficha p/ Comprador)</option>
+              </select>
+            </div>
+            <div id="exclusivityWrap">
+              <label class="lbl">Regime & Prazo da Autorização</label>
+              <select id="docExclusivity">
+                <option value="sem">Sem Exclusividade (Prazo 180 dias)</option>
+                <option value="com_90">Com Exclusividade (90 dias)</option>
+                <option value="com_180">Com Exclusividade (180 dias)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="gap:10px; margin-bottom:12px;" id="visitorProposalFields">
+            <div><label class="lbl">Nome do Cliente (Visitante / Proponente)</label><input type="text" id="docClientName" placeholder="Deixe vazio p/ usar Proprietário na Autorização" /></div>
+            <div><label class="lbl">CPF/CNPJ do Cliente</label><input type="text" id="docClientDoc" placeholder="000.000.000-00" /></div>
+            <div><label class="lbl">WhatsApp do Cliente</label><input type="text" id="docClientPhone" placeholder="33999990000" /></div>
+            <div><label class="lbl">Valor da Proposta (R$) / Validade (h)</label><input type="text" id="docOfferVal" placeholder="Ex.: R$ 440.000,00 (Validade 48h)" /></div>
+            <div style="grid-column: 1 / -1;">
+              <label class="lbl">Condições de Pagamento / Sinal (Arras) / Observações</label>
+              <input type="text" id="docOfferTerms" placeholder="Ex.: R$ 90.000 de entrada (sendo R$ 20.000 de sinal na assinatura) + Financiamento Caixa" />
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+              <label class="lbl" style="margin:0;">✒️ Assinatura na Tela — Cliente (Proprietário / Visitante)</label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearCanvas('sigClientCanvas')">🧹 Limpar</button>
+            </div>
+            <div class="sig-pad-wrap">
+              <canvas id="sigClientCanvas" class="sig-canvas"></canvas>
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+              <label class="lbl" style="margin:0;">✒️ Rubrica do Corretor (Emanuel Quirino — Fica Salva)</label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearCanvas('sigBrokerCanvas')">🧹 Limpar</button>
+            </div>
+            <div class="sig-pad-wrap">
+              <canvas id="sigBrokerCanvas" class="sig-canvas" style="height:115px;"></canvas>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="stampSignatureAndPrint()">🖨️ Registrar Assinatura & Gerar PDF A4</button>
+            <button type="button" class="btn btn-blue" onclick="printBuyerShowcaseDirect()">🌟 Gerar Vitrine Limpa p/ Comprador (PDF)</button>
+          </div>
+        </div>
+
+        <!-- Registro de Visitas + Google Calendar + Follow-up WhatsApp -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📅 Agenda de Visitas & Follow-up (Google Calendar + WhatsApp)</h2>
+          </div>
+
+          <div class="grid grid-2" style="gap:10px; margin-bottom:12px;">
+            <div>
+              <label class="lbl">Tipo de Evento</label>
+              <select id="calEventKind">
+                <option value="Visita Comprador">🚶 Visita Presencial c/ Comprador</option>
+                <option value="Visita Captação">🏠 Visita de Captação c/ Proprietário</option>
+                <option value="Follow-up 30 Dias">🔄 Follow-up 30 Dias (Proprietário FSBO)</option>
+              </select>
+            </div>
+            <div>
+              <label class="lbl">Data e Hora</label>
+              <input type="datetime-local" id="calDateTime" />
+            </div>
+            <div>
+              <label class="lbl">Nome do Contato</label>
+              <input type="text" id="calContactName" placeholder="Ex.: Sr. Carlos / Compradora Ana" />
+            </div>
+            <div>
+              <label class="lbl">WhatsApp do Contato</label>
+              <input type="text" id="calContactPhone" placeholder="Ex.: 33988887777" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label class="lbl">Resumo / Feedback da Visita</label>
+              <input type="text" id="calNotes" placeholder="Ex.: Gostou da posição solar, quer simular entrada com FGTS" />
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveVisitAndScheduleCalendar(true)">☁️ Salvar + Criar no Google Calendar</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openGoogleCalendarWebLink()">📅 Abrir Google Agenda Direto</button>
+            <button type="button" class="btn btn-amber btn-sm" onclick="sendWhatsAppToSelectedContact()">💬 Chamar no WhatsApp</button>
+          </div>
+
+          <div style="padding-top:12px; border-top:1px solid var(--border);">
+            <label class="lbl">🗂️ Histórico de Visitas, Termos Assinados & Follow-ups deste Imóvel</label>
+            <div id="visitsHistoryList" style="max-height:290px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 6: NUVEM GOOGLE & BACKUP (Protegida por Senha Master) -->
+    <section id="tab-cloud" class="tab-panel" style="display:none;">
+      <div id="cloudLockedScreen" class="card">
+        <div class="cloud-locked-gate">
+          <div style="font-size:2.1rem; margin-bottom:8px;">🔒</div>
+          <h2 class="card-title" style="justify-content:center; margin-bottom:8px;">☁️ Central Nuvem Google & LGPD Protegida</h2>
+          <p style="font-size:0.85rem; color:var(--text-muted); max-width:510px; margin:0 auto 16px;">
+            Dados de proprietários, matrículas, comissões e integração com Google Sheets, Drive e Calendar são protegidos pela sua <strong>Senha de Usuário Master</strong>.
+          </p>
+          <button type="button" class="btn btn-primary" onclick="openUnlockModal('Digite sua Senha de Usuário Master para acessar a Nuvem Google e Exportações.')">🔑 Desbloquear com Senha Master</button>
+        </div>
+      </div>
+
+      <div id="cloudUnlockedContent" class="grid grid-2" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">☁️ Integração Google Sheets + Drive + Calendar</h2>
+            <span class="badge badge-green">🔓 Autenticado via POST</span>
+          </div>
+          <p style="font-size:0.81rem; color:var(--text-muted); margin-top:0;">
+            A URL do seu Apps Script fica salva <strong>apenas no armazenamento local deste aparelho</strong> (nunca exposta no código público do GitHub) e todas as requisições exigem a Senha Master via POST.
+          </p>
+
+          <div style="margin-bottom:10px;">
+            <label class="lbl">URL do Aplicativo Web Google Apps Script (/exec)</label>
+            <input type="url" id="cloudWebhookInput" placeholder="https://script.google.com/macros/s/.../exec" onchange="updateCloudWebhookUrl()" autocomplete="off" />
+          </div>
+          <div style="font-size:0.79rem; color:var(--accent); margin-bottom:12px;" id="cloudLastSyncLabel"></div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <button type="button" class="btn btn-secondary" onclick="pullFromCloud(false)">⬇️ Carregar Carteira da Planilha (Pull)</button>
+            <button type="button" class="btn btn-primary" onclick="saveCloudAndLock()">⬆️ Salvar na Planilha e Bloquear (Push)</button>
+          </div>
+
+          <div style="padding-top:12px; border-top:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+              <span style="font-size:0.83rem; font-weight:800;">🛡️ Snapshots Locais de Recuperação</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="createManualSnapshot('Snapshot manual')">📸 Criar Snapshot</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <select id="snapshotSelect" style="flex:1;"></select>
+              <button type="button" class="btn btn-amber btn-sm" onclick="restoreSelectedSnapshot()">♻️ Restaurar</button>
+            </div>
+            <label class="lbl">📜 Log de Auditoria</label>
+            <div id="auditLogBox" style="max-height:130px; overflow-y:auto; background:var(--bg-input); border:1px solid var(--border); border-radius:9px; padding:8px 10px; font-size:0.75rem; color:var(--text-muted);"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">📊 Exportação Excel (.XLS), CSV, Dossiê PDF e Backup JSON</h2></div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0;">
+            Exporte toda a sua carteira imobiliária para Excel com múltiplas abas (Carteira, Precificação, Checklists e Visitas) ou salve backup completo `.JSON`.
+          </p>
+          <div class="grid grid-2" style="gap:10px;">
+            <button type="button" class="btn btn-secondary" onclick="exportPortfolioXLS()">📗 Baixar Excel .XLS (3 Abas)</button>
+            <button type="button" class="btn btn-secondary" onclick="exportPortfolioCSV()">📄 Baixar Carteira .CSV (UTF-8)</button>
+            <button type="button" class="btn btn-secondary" onclick="printInternalDossier()">🖨️ Dossiê Completo Interno (PDF)</button>
+            <button type="button" class="btn btn-primary" onclick="exportFullVaultJSON()">📦 Backup Completo Carteira (.JSON)</button>
+          </div>
+
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+            <label class="lbl">📂 Restaurar Carteira de Arquivo .JSON</label>
+            <input type="file" accept=".json" onchange="importFullVaultJSON(event)" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-credits-footer">
+    <div><strong>Corretor Emanuel Quirino</strong> — Gestão & Transações Imobiliárias • Todos os direitos reservados.</div>
+    <div>🏛️ Conformidade Lei 6.530/78 • Código Civil Arts. 722–729 • Lei 8.245/91 • CRECI-MG • LGPD</div>
+  </footer>
+
+  <!-- BARRA INFERIOR RÁPIDA DE CAMPO -->
+  <div class="field-action-bar" id="fieldActionBar">
+    <div class="field-action-inner">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="badge badge-teal" id="barPropCode">CAP-001</span>
+        <span style="font-size:0.81rem; font-weight:800;" id="barPropSummary">Ilha dos Araújos • Governador Valadares/MG</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('capture')">📋 Checklist</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('docs')">✍️ Assinar</button>
+        <button type="button" class="btn btn-blue btn-sm" onclick="printBuyerShowcaseDirect()">🌟 Vitrine PDF</button>
+        <button type="button" class="btn btn-amber btn-sm" onclick="quickWhatsAppOwner()">💬 WhatsApp Dono</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SENHA DE USUÁRIO MASTER -->
+  <div class="modal-backdrop" id="modalUnlock" onclick="if(event.target===this)closeUnlockModal()">
+    <div class="modal-card" style="max-width:440px;">
+      <h3 style="margin:0 0 8px; font-size:1.14rem;">🔑 Senha de Usuário Master</h3>
+      <p style="margin:0 0 14px; font-size:0.83rem; color:var(--text-muted);" id="unlockPromptContext">
+        Digite sua Senha de Usuário Master para liberar esta ação.
+      </p>
+      <form onsubmit="submitUnlockPassword(event)">
+        <label class="lbl">Senha Master</label>
+        <input type="password" id="inputMasterPwd" placeholder="Digite sua senha master..." autocomplete="current-password" required />
+        <label style="display:flex; align-items:flex-start; gap:8px; margin-top:11px; font-size:0.79rem; color:var(--text-muted); cursor:pointer;">
+          <input type="checkbox" id="chkRememberDeviceKey" checked style="width:16px; height:16px; margin-top:2px; flex-shrink:0;" />
+          <span>🔄 Lembrar chave cifrada neste aparelho para sincronização rápida ao concluir vistorias.</span>
+        </label>
+        <div id="unlockErrorMsg" style="color:#fca5a5; font-size:0.8rem; margin-top:8px; display:none;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn btn-secondary" onclick="closeUnlockModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmUnlock">🔓 Validar e Liberar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL NOVO IMÓVEL (+) -->
+  <div class="modal-backdrop" id="modalNewProperty" onclick="if(event.target===this)closeNewPropertyModal()">
+    <div class="modal-card">
+      <h3 style="margin:0 0 8px; font-size:1.15rem;">🏠 Cadastrar Novo Imóvel na Carteira</h3>
+      <p style="margin:0 0 14px; font-size:0.82rem; color:var(--text-muted);">
+        Cria uma ficha completa com checklist de captação, simulador de comissão CRECI-MG e auditoria jurídica zerados.
+      </p>
+      <form onsubmit="submitNewPropertyForm(event)">
+        <div class="grid grid-2" style="gap:10px;">
+          <div>
+            <label class="lbl">Código (Automático ou Personalizado)</label>
+            <input type="text" id="newPCode" required />
+          </div>
+          <div>
+            <label class="lbl">Finalidade</label>
+            <select id="newPPurpose">
+              <option value="Venda">Venda</option>
+              <option value="Locação">Locação</option>
+              <option value="Venda e Locação">Venda e Locação</option>
+            </select>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <label class="lbl">Título Comercial Resumido</label>
+            <input type="text" id="newPTitle" placeholder="Ex.: Casa 3 Quartos c/ Área Gourmet" required />
+          </div>
+          <div>
+            <label class="lbl">Cidade</label>
+            <input type="text" id="newPCity" list="brazilCitiesList" value="Governador Valadares" required />
+          </div>
+          <div>
+            <label class="lbl">UF</label>
+            <select id="newPUf">
+              <option value="MG" selected>MG</option><option value="ES">ES</option><option value="SP">SP</option>
+              <option value="RJ">RJ</option><option value="BA">BA</option><option value="SC">SC</option>
+              <option value="PR">PR</option><option value="GO">GO</option><option value="DF">DF</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">Bairro</label>
+            <input type="text" id="newPNeighborhood" placeholder="Ex.: Ilha dos Araújos / Centro" required />
+          </div>
+          <div>
+            <label class="lbl">Valor Líquido Desejado pelo Dono (R$)</label>
+            <input type="number" step="1000" id="newPNetVal" value="350000" required />
+          </div>
+          <div>
+            <label class="lbl">Nome do Proprietário</label>
+            <input type="text" id="newPOwnerName" placeholder="Ex.: Roberto Almeida" />
+          </div>
+          <div>
+            <label class="lbl">WhatsApp do Proprietário</label>
+            <input type="text" id="newPOwnerPhone" placeholder="Ex.: 33999998888" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+          <button type="button" class="btn btn-secondary" onclick="closeNewPropertyModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">✅ Criar Imóvel e Abrir Checklist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ROTEIROS CONSULTIVOS ANTI-INVASIVOS -->
+  <div class="modal-backdrop" id="modalScripts" onclick="if(event.target===this)closeScriptsModal()">
+    <div class="modal-card" style="max-width:650px; max-height:86vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:1.1rem;">💬 Roteiros de Captação Direta c/ Proprietário (Prontos p/ WhatsApp)</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeScriptsModal()">✕ Fechar</button>
+      </div>
+      <div id="scriptsModalBody" class="grid" style="gap:10px;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    const VAULT_STORAGE_KEY = "imobpro_eq_vault_v1";
+    const WEBHOOK_STORAGE_KEY = "imobpro_eq_webhook_v1";
+    const SNAPSHOTS_KEY = "imobpro_eq_snapshots_v1";
+    const AUDIT_KEY = "imobpro_eq_audit_v1";
+    const DEVICE_KEY_TOKEN = "imobpro_eq_devtoken_v1";
+    const BROKER_SIG_KEY = "imobpro_eq_brokersig_v1";
+
+    function createDefaultCaptureChecklist() {
+      return [
+        { id: "c1", category: "1. Documentação e Jurídico", label: "Possui Matrícula individualizada e atualizada no Cartório de Registro de Imóveis?", sub: "Confirmar se está registrada em nome de quem está vendendo (não apenas contrato de gaveta/posse).", checked: false, note: "" },
+        { id: "c2", category: "1. Documentação e Jurídico", label: "A área construída está averbada na matrícula (Habite-se averbado)?", sub: "Indispensável para financiamento bancário (Caixa/bancos) e uso de FGTS.", checked: false, note: "" },
+        { id: "c3", category: "1. Documentação e Jurídico", label: "Estado civil e regime de bens dos proprietários conferidos?", sub: "Se casado ou em união estável (exceto separação absoluta), exige assinatura/outorga do cônjuge (Art. 1.647 CC).", checked: false, note: "" },
+        { id: "c4", category: "1. Documentação e Jurídico", label: "Livre de ônus impeditivos, penhoras, usufruto ou inventário em aberto?", sub: "Se houver saldo financiado (alienação fiduciária), anotar banco e saldo devedor p/ interveniente quitante.", checked: false, note: "" },
+        { id: "c5", category: "2. Valores e Negociação", label: "Valor líquido do proprietário e comissão embutida ('por dentro') alinhados?", sub: "Explicar cálculo por dentro para preservar o valor limpo do proprietário.", checked: false, note: "" },
+        { id: "c6", category: "2. Valores e Negociação", label: "Custos fixos conferidos (Condomínio exato, fundo de reserva e IPTU anual)?", sub: "Verificar o que está incluso no condomínio (água, gás, portaria 24h).", checked: false, note: "" },
+        { id: "c7", category: "2. Valores e Negociação", label: "Condições de pagamento aceitas definidas?", sub: "Aceita financiamento? FGTS? Carta de consórcio contemplada? Permuta menor valor/veículo?", checked: false, note: "" },
+        { id: "c8", category: "2. Valores e Negociação", label: "Motivo real da venda e prazo necessário para desocupação?", sub: "Ajuda a calibrar urgência e margem real de contraproposta.", checked: false, note: "" },
+        { id: "c9", category: "3. Vistoria Física e Diferenciais", label: "Metragem, distribuição de cômodos e tipo de vaga de garagem conferidos?", sub: "Testar se a vaga é livre ou presa, coberta ou descoberta, cabem caminhonetes?", checked: false, note: "" },
+        { id: "c10", category: "3. Vistoria Física e Diferenciais", label: "Orientação solar (sol da manhã/tarde) e ventilação cruzada avaliadas?", sub: "Em cidades quentes como Governador Valadares, sol da manhã e ventilação são decisivos no fechamento.", checked: false, note: "" },
+        { id: "c11", category: "3. Vistoria Física e Diferenciais", label: "Inspeção visual de patologias (infiltrações, trincas, quadro elétrico, pressão d'água)?", sub: "Transparência obrigatória pelo Art. 723 do Código Civil evita distrato por vício oculto.", checked: false, note: "" },
+        { id: "c12", category: "3. Vistoria Física e Diferenciais", label: "Inventário do que permanece no imóvel registrado por escrito?", sub: "Armários planejados, splits de ar-condicionado, cooktop, luminárias, cortinas.", checked: false, note: "" },
+        { id: "c13", category: "4. Mídia, Visitas e CRECI", label: "Fotos horizontais (portais) e vídeo vertical (Reels/TikTok/Shorts) capturados?", sub: "Luzes acesas, cortinas abertas, tampas de vaso abaixadas e ambientes organizados.", checked: false, note: "" },
+        { id: "c14", category: "4. Mídia, Visitas e CRECI", label: "Logística de chaves e horários de visitação alinhados?", sub: "Se alugado: respeitar aviso prévio ao inquilino (Art. 23, IX) e Carta de Preferência de 30 dias (Art. 27 Lei 8.245/91).", checked: false, note: "" },
+        { id: "c15", category: "4. Mídia, Visitas e CRECI", label: "Cópia/foto da capa do IPTU e número da Matrícula coletados?", sub: "Para conferência cadastral antes de subir anúncio.", checked: false, note: "" },
+        { id: "c16", category: "4. Mídia, Visitas e CRECI", label: "Autorização de Divulgação/Intermediação assinada (Res. COFECI 458/95)?", sub: "Assinar direto na aba 'Termos & Assinatura' antes de publicar qualquer anúncio.", checked: false, note: "" }
+      ];
+    }
+
+    function createDefaultDueDiligence() {
+      return [
+        { id: "dd1", group: "Imóvel", label: "Certidão de Inteiro Teor + Ônus Reais e Ações Reipersecutórias (< 30 dias)", checked: false },
+        { id: "dd2", group: "Imóvel", label: "Certidão Negativa de Débitos Municipais / IPTU (Prefeitura Local)", checked: false },
+        { id: "dd3", group: "Imóvel", label: "Declaração de Quitação Condominial assinada pelo Síndico + Ata de Eleição", checked: false },
+        { id: "dd4", group: "Imóvel", label: "Verificação de inexistência de Usufruto, Cláusula de Inalienabilidade ou Tombamento", checked: false },
+        { id: "dd5", group: "Imóvel", label: "Se alugado: Notificação de Direito de Preferência ao Inquilino + decurso de 30 dias (Art. 27 Lei 8.245/91)", checked: false },
+        { id: "dd6", group: "Vendedores", label: "RG/CNH, CPF e Certidão de Casamento/Nascimento atualizada (Vendedor + Cônjuge)", checked: false },
+        { id: "dd7", group: "Vendedores", label: "Certidão Conjunta Negativa de Débitos Federais (Receita Federal / PGFN)", checked: false },
+        { id: "dd8", group: "Vendedores", label: "Certidão Negativa de Débitos Trabalhistas — CNDT (TST)", checked: false },
+        { id: "dd9", group: "Vendedores", label: "Certidões Cíveis, Família/Sucessões e Execuções Fiscais Estaduais (Ex.: TJMG)", checked: false },
+        { id: "dd10", group: "Vendedores", label: "Certidão de Distribuição Cível e Fiscal da Justiça Federal (Ex.: TRF6 em MG)", checked: false },
+        { id: "dd11", group: "Vendedores", label: "Consulta de Protestos nos Tabelionatos da Comarca de domicílio e do imóvel", checked: false },
+        { id: "dd12", group: "Conformidade", label: "Ficha de Visita ou Proposta Formal assinada comprovando aproximação (Art. 727 CC)", checked: false }
+      ];
+    }
+
+    function buildSampleProperty1() {
+      const chk = createDefaultCaptureChecklist();
+      ["c1", "c2", "c3", "c4", "c5", "c6", "c9", "c10", "c13", "c16"].forEach(id => {
+        const f = chk.find(x => x.id === id);
+        if (f) f.checked = true;
+      });
+      const dd = createDefaultDueDiligence();
+      ["dd1", "dd2", "dd3", "dd6", "dd7", "dd8"].forEach(id => {
+        const f = dd.find(x => x.id === id);
+        if (f) f.checked = true;
+      });
+      return {
+        id: "cap_001",
+        property: {
+          code: "CAP-001",
+          stage: "Captado",
+          purpose: "Venda",
+          type: "Urbano - Apartamento",
+          title: "Apartamento 3 Quartos (1 Suíte) c/ Varanda Gourmet — Sol da Manhã",
+          city: "Governador Valadares",
+          uf: "MG",
+          neighborhood: "Ilha dos Araújos",
+          address: "Av. Rio Doce, nº 000, Apto 402 (Exemplo Interno)",
+          matricula: "Mat. 48.910 — 1º Ofício de Registro de Imóveis de GV",
+          areaPriv: 108,
+          areaTot: 142,
+          rooms: "3 Quartos (1 Suíte) • 2 Banheiros",
+          parkingSolar: "2 Vagas Livres Cobertas • Sol da Manhã",
+          occupancy: "Ocupado pelo Proprietário",
+          ownerName: "Marcos Vinícius Andrade (Exemplo)",
+          ownerDoc: "000.111.222-33",
+          ownerPhone: "33999001122",
+          marital: "Casado(a) - Comunhão Parcial",
+          spouse: "Fernanda Costa Andrade — CPF 000.111.222-44",
+          features: "Armários planejados na cozinha, banheiros e suíte; varanda gourmet com cortina de vidro; 2 splits Inverter.",
+          driveFolderUrl: ""
+        },
+        pricing: {
+          netOwner: 550000,
+          commPct: 6,
+          askPrice: 585106,
+          brokerSharePct: 100,
+          itbiPct: 2.5,
+          notaryPct: 2.0,
+          downPct: 20,
+          condo: 540,
+          iptu: 1680,
+          rentVal: 3200,
+          rentGuarantee: "Seguro-Fiança",
+          comparables: [
+            { desc: "Apto 3Q similar na Ilha dos Araújos (reformado)", area: 105, price: 575000 },
+            { desc: "Apto 3Q prédio vizinho (1 vaga presa)", area: 110, price: 580000 },
+            { desc: "Apto 3Q c/ varanda gourmet vendido há 60 dias", area: 112, price: 615000 }
+          ]
+        },
+        captureChecklist: chk,
+        dueDiligence: dd,
+        signatures: {
+          authSignedAt: "15/12/2026 07:30",
+          lastHash: "A94F2C81E0B7D319",
+          clientSigDataUrl: ""
+        },
+        visits: [
+          {
+            id: "vis_1",
+            date: "2026-12-15T10:00",
+            kind: "Visita Captação",
+            clientName: "Marcos Vinícius Andrade",
+            clientDoc: "000.111.222-33",
+            clientPhone: "33999001122",
+            notes: "Vistoria completa realizada. Matrícula averbada, apto a financiamento.",
+            signed: true
+          }
+        ]
+      };
+    }
+
+    function buildSampleProperty2() {
+      const chk = createDefaultCaptureChecklist();
+      ["c1", "c5", "c9"].forEach(id => {
+        const f = chk.find(x => x.id === id);
+        if (f) f.checked = true;
+      });
+      return {
+        id: "cap_002",
+        property: {
+          code: "CAP-002",
+          stage: "Prospecção",
+          purpose: "Venda e Locação",
+          type: "Urbano - Casa",
+          title: "Casa Plana em Lote 360m² Próximo ao Comércio",
+          city: "Governador Valadares",
+          uf: "MG",
+          neighborhood: "Centro",
+          address: "Rua Israel Pinheiro, nº 000 (Exemplo Interno)",
+          matricula: "Mat. 19.304 — Pendente averbação de ampliação nos fundos",
+          areaPriv: 165,
+          areaTot: 360,
+          rooms: "3 Quartos (1 Suíte) • Área Gourmet",
+          parkingSolar: "3 Vagas • Sol da Manhã",
+          occupancy: "Alugado com Inquilino",
+          ownerName: "Helena Soares Martins (Exemplo)",
+          ownerDoc: "111.222.333-44",
+          ownerPhone: "33988776655",
+          marital: "Solteiro(a)",
+          spouse: "",
+          features: "Excelente terreno plano 12x30m, potencial residencial ou clínica/escritório.",
+          driveFolderUrl: ""
+        },
+        pricing: {
+          netOwner: 680000,
+          commPct: 6,
+          askPrice: 723404,
+          brokerSharePct: 50,
+          itbiPct: 2.5,
+          notaryPct: 2.0,
+          downPct: 30,
+          condo: 0,
+          iptu: 2200,
+          rentVal: 4200,
+          rentGuarantee: "Seguro-Fiança",
+          comparables: [
+            { desc: "Casa Centro lote 360m²", area: 170, price: 710000 },
+            { desc: "Imóvel comercial/residencial rua paralela", area: 160, price: 695000 },
+            { desc: "Casa reformada Centro", area: 180, price: 760000 }
+          ]
+        },
+        captureChecklist: chk,
+        dueDiligence: createDefaultDueDiligence(),
+        signatures: { authSignedAt: "", lastHash: "", clientSigDataUrl: "" },
+        visits: []
+      };
+    }
+
+    const DEFAULT_VAULT = {
+      activeTab: "dashboard",
+      activeChecklistCat: "ALL",
+      activePropertyId: "cap_001",
+      localDirty: false,
+      visitInProgress: false,
+      lastSyncLabel: "Armazenamento local ativo (configure sua URL /exec na aba Nuvem Google)",
+      broker: {
+        name: "Emanuel Quirino",
+        mode: "estagiario",
+        creci: "TTI em conclusão — CRECI-MG",
+        ufBase: "MG",
+        supervisor: "Imobiliária / Corretor Supervisor Responsável — CRECI-MG",
+        phone: "",
+        doc: "",
+        cityBase: "Governador Valadares",
+        regions: "Governador Valadares, Vale do Rio Doce, MG e Brasil"
+      },
+      propertiesVault: {
+        "cap_001": buildSampleProperty1(),
+        "cap_002": buildSampleProperty2()
+      }
+    };
+
+    let appVault = loadAppVault();
+    let isUnlocked = false;
+    let sessionMasterKey = null;
+    let pendingMasterAction = null;
+    let charts = {};
+    let sigPads = {};
+
+    function loadAppVault() {
+      try {
+        const raw = localStorage.getItem(VAULT_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.propertiesVault && Object.keys(parsed.propertiesVault).length > 0) {
+            return Object.assign({}, DEFAULT_VAULT, parsed);
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_VAULT));
+    }
+
+    function persistVault() {
+      try {
+        localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(appVault));
+      } catch (e) {}
+    }
+
+    function getCurRec() {
+      const id = appVault.activePropertyId;
+      if (appVault.propertiesVault && appVault.propertiesVault[id]) {
+        return appVault.propertiesVault[id];
+      }
+      const firstKey = Object.keys(appVault.propertiesVault)[0];
+      appVault.activePropertyId = firstKey;
+      return appVault.propertiesVault[firstKey];
+    }
+
+    function getWebhookUrl() {
+      try { return (localStorage.getItem(WEBHOOK_STORAGE_KEY) || "").trim(); } catch (e) { return ""; }
+    }
+
+    function setWebhookUrl(url) {
+      try { localStorage.setItem(WEBHOOK_STORAGE_KEY, (url || "").trim()); } catch (e) {}
+    }
+
+    function showToast(msg, isError = false) {
+      const box = document.getElementById("toastBox");
+      if (!box) return;
+      box.textContent = msg;
+      box.style.borderLeftColor = isError ? "#ef4444" : "#14b8a6";
+      box.style.display = "block";
+      clearTimeout(box._t);
+      box._t = setTimeout(() => { box.style.display = "none"; }, 4000);
+    }
+
+    function formatBRL(val) {
+      return (Number(val) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // INDEXEDDB PARA FOTOS E DOCUMENTOS OFFLINE (NÃO ESTOURA O LOCALSTORAGE)
+    // =========================================================================
+    function openMediaDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error("IndexedDB indisponível")); return; }
+        const req = indexedDB.open("ImobProEQ_MediaDB", 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("files")) {
+            const st = db.createObjectStore("files", { keyPath: "id" });
+            st.createIndex("by_prop", "propertyId", { unique: false });
+          }
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target.error);
+      });
+    }
+
+    async function saveMediaItemIDB(item) {
+      const db = await openMediaDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("files", "readwrite");
+        tx.objectStore("files").put(item);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = e => reject(e.target.error);
+      });
+    }
+
+    async function getMediaByPropertyIDB(propertyId) {
+      try {
+        const db = await openMediaDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction("files", "readonly");
+          const idx = tx.objectStore("files").index("by_prop");
+          const req = idx.getAll(propertyId);
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function deleteMediaItemIDB(fileId) {
+      const db = await openMediaDB();
+      return new Promise(resolve => {
+        const tx = db.transaction("files", "readwrite");
+        tx.objectStore("files").delete(fileId);
+        tx.oncomplete = () => resolve(true);
+      });
+    }
+
+    function compressImageFile(file, maxW = 1280, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        if (!file.type.startsWith("image/")) {
+          const rd = new FileReader();
+          rd.onload = e => resolve({ base64: e.target.result, mimeType: file.type || "application/pdf" });
+          rd.onerror = reject;
+          rd.readAsDataURL(file);
+          return;
+        }
+        const rd = new FileReader();
+        rd.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+            const cv = document.createElement("canvas");
+            cv.width = w; cv.height = h;
+            const ctx = cv.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve({ base64: cv.toDataURL("image/jpeg", quality), mimeType: "image/jpeg" });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        rd.onerror = reject;
+        rd.readAsDataURL(file);
+      });
+    }
+
+    async function handleLocalMediaSelect(ev, category) {
+      const files = Array.from(ev.target.files || []);
+      if (!files.length) return;
+      const rec = getCurRec();
+      for (const f of files) {
+        try {
+          const comp = await compressImageFile(f);
+          await saveMediaItemIDB({
+            id: "med_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            propertyId: rec.id,
+            category: category, // 'fotos' | 'docs'
+            name: f.name,
+            mimeType: comp.mimeType,
+            base64: comp.base64,
+            uploadedDrive: false,
+            createdAt: new Date().toLocaleString("pt-BR")
+          });
+        } catch (err) {}
+      }
+      ev.target.value = "";
+      renderLocalMediaGallery();
+      showToast(`📸 ${files.length} arquivo(s) salvo(s) offline neste imóvel!`);
+    }
+
+    async function renderLocalMediaGallery() {
+      const box = document.getElementById("localMediaGallery");
+      const linkBox = document.getElementById("driveFolderLinkBox");
+      if (!box) return;
+      const rec = getCurRec();
+      if (linkBox) {
+        linkBox.innerHTML = rec.property.driveFolderUrl
+          ? `📁 Pasta no Google Drive vinculada: <a href="${escapeHtml(rec.property.driveFolderUrl)}" target="_blank" rel="noopener" style="color:var(--accent); font-weight:800;">Abrir Pasta de ${escapeHtml(rec.property.code)} no Drive ↗</a>`
+          : `<span style="color:var(--text-muted);">Nenhuma pasta remota criada ainda para este imóvel no Google Drive.</span>`;
+      }
+      const items = await getMediaByPropertyIDB(rec.id);
+      if (!items.length) {
+        box.innerHTML = `<div style="grid-column: 1 / -1; font-size:0.81rem; color:var(--text-muted); padding:10px; border:1px dashed var(--border-light); border-radius:10px;">Nenhuma foto ou documento anexado ainda. Tire fotos na visita mesmo offline; as fotos públicas entram automaticamente na <strong>Vitrine Executiva em PDF</strong>.</div>`;
+        return;
+      }
+      box.innerHTML = items.map(it => {
+        const isImg = (it.mimeType || "").startsWith("image/");
+        const preview = isImg
+          ? `<img src="${it.base64}" alt="${escapeHtml(it.name)}" />`
+          : `<div style="height:105px; display:flex; align-items:center; justify-content:center; background:#090d16; border-radius:7px; font-size:2rem;">📄</div>`;
+        const catBadge = it.category === "docs"
+          ? `<span class="badge badge-amber">🔒 Sigiloso</span>`
+          : `<span class="badge badge-teal">📷 Vitrine</span>`;
+        const syncBadge = it.uploadedDrive
+          ? `<span class="badge badge-green">☁️ Drive</span>`
+          : `<span class="badge badge-blue">📱 Local</span>`;
+        return `<div class="media-thumb">
+          ${preview}
+          <div style="font-size:0.74rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(it.name)}">${escapeHtml(it.name)}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">${catBadge}${syncBadge}</div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="removeMediaItem('${it.id}')">🗑️ Remover</button>
+        </div>`;
+      }).join("");
+    }
+
+    async function removeMediaItem(id) {
+      await deleteMediaItemIDB(id);
+      renderLocalMediaGallery();
+      showToast("🗑️ Arquivo removido do aparelho.");
+    }
+
+    async function uploadPropertyMediaToDrive() {
+      const url = getWebhookUrl();
+      const authKey = sessionMasterKey || getSavedDeviceKey();
+      if (!url) {
+        showToast("Configure primeiro a URL /exec do seu Apps Script na aba ☁️ Nuvem Google.", true);
+        switchTab("cloud");
+        return;
+      }
+      if (!authKey) {
+        openUnlockModal("Valide sua Senha Master para autorizar o envio de arquivos ao Google Drive.");
+        return;
+      }
+      const rec = getCurRec();
+      const items = await getMediaByPropertyIDB(rec.id);
+      const pending = items.filter(x => !x.uploadedDrive);
+      if (!pending.length) {
+        showToast("Todos os arquivos locais deste imóvel já foram enviados ao Google Drive!");
+        return;
+      }
+
+      showToast(`☁️ Enviando ${pending.length} arquivo(s) para o Google Drive...`);
+      try {
+        for (const cat of ["fotos", "docs"]) {
+          const batch = pending.filter(x => x.category === cat);
+          if (!batch.length) continue;
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "upload_drive",
+              masterKey: authKey,
+              propertyCode: rec.property.code,
+              propertyLabel: `${rec.property.neighborhood || "Imovel"} - ${rec.property.city}-${rec.property.uf}`,
+              category: cat,
+              files: batch.map(b => ({ name: b.name, mimeType: b.mimeType, base64: b.base64 }))
+            }),
+            redirect: "follow"
+          });
+          const resJson = JSON.parse(await resp.text());
+          if (resJson.status === "ok") {
+            if (resJson.folderUrl) rec.property.driveFolderUrl = resJson.folderUrl;
+            for (const b of batch) {
+              b.uploadedDrive = true;
+              await saveMediaItemIDB(b);
+            }
+          } else {
+            showToast("❌ Erro no Drive: " + (resJson.message || "Falha de autenticação"), true);
+            return;
+          }
+        }
+        persistVault();
+        renderLocalMediaGallery();
+        appendAudit("DRIVE_UPLOAD", `Subiu ${pending.length} arquivo(s) de ${rec.property.code} para o Google Drive.`);
+        showToast("✅ Pastas criadas e arquivos salvos no seu Google Drive!");
+      } catch (err) {
+        showToast("Falha de conexão ao enviar para o Google Drive. Seus arquivos seguem salvos offline.", true);
+      }
+    }
+
+    // =========================================================================
+    // SEGURANÇA, SENHA MASTER (100% POST) E CARTEIRA DE IMÓVEIS
+    // =========================================================================
+    function encodeDeviceKey(k) {
+      try { return btoa(unescape(encodeURIComponent("IMOBEQ1::" + k))); } catch (e) { return ""; }
+    }
+    function getSavedDeviceKey() {
+      try {
+        const raw = localStorage.getItem(DEVICE_KEY_TOKEN);
+        if (!raw) return null;
+        const dec = decodeURIComponent(escape(atob(raw)));
+        return dec.startsWith("IMOBEQ1::") ? dec.slice(9) : null;
+      } catch (e) { return null; }
+    }
+
+    function handleLockButtonClick() {
+      if (isUnlocked) {
+        isUnlocked = false;
+        sessionMasterKey = null;
+        renderAll();
+        showToast("🔒 Sistema bloqueado com segurança.");
+      } else {
+        openUnlockModal("Digite sua Senha de Usuário Master para desbloquear.");
+      }
+    }
+
+    function openUnlockModal(promptMsg) {
+      closePropertyDropdown();
+      if (promptMsg) document.getElementById("unlockPromptContext").textContent = promptMsg;
+      document.getElementById("inputMasterPwd").value = "";
+      document.getElementById("unlockErrorMsg").style.display = "none";
+      document.getElementById("modalUnlock").classList.add("open");
+      setTimeout(() => document.getElementById("inputMasterPwd").focus(), 60);
+    }
+
+    function closeUnlockModal() {
+      pendingMasterAction = null;
+      document.getElementById("modalUnlock").classList.remove("open");
+    }
+
+    function requestMasterAction(actionName, ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      closePropertyDropdown();
+      if (isUnlocked) {
+        runMasterAction(actionName);
+        return;
+      }
+      pendingMasterAction = actionName;
+      const mapMsg = {
+        add_property: "Valide a Senha Master para cadastrar um novo imóvel na carteira (➕).",
+        delete_property: "Valide a Senha Master para excluir o imóvel atual da carteira (➖)."
+      };
+      openUnlockModal(mapMsg[actionName] || "Valide sua Senha Master.");
+    }
+
+    function runMasterAction(actionName) {
+      if (actionName === "add_property") openNewPropertyModal();
+      else if (actionName === "delete_property") deleteCurrentProperty();
+    }
+
+    async function submitUnlockPassword(e) {
+      e.preventDefault();
+      const pwd = document.getElementById("inputMasterPwd").value.trim();
+      if (!pwd) return;
+      const btn = document.getElementById("btnConfirmUnlock");
+      const errBox = document.getElementById("unlockErrorMsg");
+      btn.disabled = true;
+      btn.textContent = "⏳ Validando via POST...";
+      errBox.style.display = "none";
+
+      const url = getWebhookUrl();
+      const act = pendingMasterAction;
+      try {
+        if (url && navigator.onLine) {
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "verify", masterKey: pwd }),
+            redirect: "follow"
+          });
+          const resJson = JSON.parse(await resp.text());
+          if (!resJson.valid) {
+            errBox.textContent = "❌ Senha de Usuário Master incorreta.";
+            errBox.style.display = "block";
+            btn.disabled = false;
+            btn.textContent = "🔓 Validar e Liberar";
+            return;
+          }
+        }
+        sessionMasterKey = pwd;
+        if (document.getElementById("chkRememberDeviceKey").checked) {
+          localStorage.setItem(DEVICE_KEY_TOKEN, encodeDeviceKey(pwd));
+        }
+        isUnlocked = true;
+        pendingMasterAction = null;
+        document.getElementById("modalUnlock").classList.remove("open");
+        renderAll();
+        showToast("🔓 Acesso Master liberado!");
+        if (act) setTimeout(() => runMasterAction(act), 60);
+      } catch (err) {
+        sessionMasterKey = pwd;
+        if (document.getElementById("chkRememberDeviceKey").checked) {
+          localStorage.setItem(DEVICE_KEY_TOKEN, encodeDeviceKey(pwd));
+        }
+        isUnlocked = true;
+        pendingMasterAction = null;
+        document.getElementById("modalUnlock").classList.remove("open");
+        renderAll();
+        showToast("🔓 Modo offline liberado; a senha será validada na nuvem ao sincronizar.");
+        if (act) setTimeout(() => runMasterAction(act), 60);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔓 Validar e Liberar";
+      }
+    }
+
+    function applyLockUI() {
+      const lockBtn = document.getElementById("btnLockToggle");
+      const saveBtn = document.getElementById("btnSaveAndLock");
+      const lockedCard = document.getElementById("cloudLockedScreen");
+      const unlockedGrid = document.getElementById("cloudUnlockedContent");
+
+      if (lockBtn) {
+        lockBtn.className = isUnlocked ? "lock-icon-btn unlocked" : "lock-icon-btn locked";
+        lockBtn.textContent = isUnlocked ? "🔓" : "🔒";
+      }
+      if (saveBtn) saveBtn.style.display = isUnlocked ? "inline-flex" : "none";
+      if (lockedCard) lockedCard.style.display = isUnlocked ? "none" : "block";
+      if (unlockedGrid) unlockedGrid.style.display = isUnlocked ? "grid" : "none";
+
+      const pill = document.getElementById("syncStatusPill");
+      if (pill) {
+        const url = getWebhookUrl();
+        if (appVault.visitInProgress) {
+          pill.className = "sync-status-pill pending";
+          pill.textContent = "🏠 Vistoria ativa (local)";
+        } else if (appVault.localDirty) {
+          pill.className = "sync-status-pill pending";
+          pill.textContent = "💾 Pendente nuvem";
+        } else if (url && getSavedDeviceKey()) {
+          pill.className = "sync-status-pill synced";
+          pill.textContent = "☁️ Nuvem Pronta";
+        } else {
+          pill.className = "sync-status-pill";
+          pill.textContent = "📱 Offline-First";
+        }
+      }
+      syncHeaderOffset();
+    }
+
+    // =========================================================================
+    // GESTÃO MULTI-IMÓVEL (DROPDOWN NO TOPO)
+    // =========================================================================
+    function togglePropertyDropdown(ev) {
+      if (ev) ev.stopPropagation();
+      renderPropertyDropdownItems("");
+      const inp = document.getElementById("propSearchInput");
+      if (inp) inp.value = "";
+      const listEl = document.getElementById("propDropdownList");
+      const wrap = document.getElementById("propBarWrap");
+      if (listEl && wrap) {
+        const rect = wrap.getBoundingClientRect();
+        listEl.style.top = Math.round(rect.bottom + 6) + "px";
+        listEl.style.left = Math.max(12, Math.min(window.innerWidth - 315, Math.round(rect.left))) + "px";
+        listEl.classList.toggle("open");
+      }
+    }
+
+    function closePropertyDropdown() {
+      const el = document.getElementById("propDropdownList");
+      if (el) el.classList.remove("open");
+    }
+
+    function renderPropertyDropdownItems(query = "") {
+      const container = document.getElementById("propDropdownItems");
+      const lbl = document.getElementById("propSelectedLabel");
+      const cur = getCurRec();
+      if (lbl && cur) {
+        lbl.textContent = `${cur.property.code} • ${cur.property.neighborhood || cur.property.city}`;
+      }
+      if (!container) return;
+
+      const q = query.toLowerCase().trim();
+      const ids = Object.keys(appVault.propertiesVault).sort((a, b) => {
+        const ca = appVault.propertiesVault[a].property.code || a;
+        const cb = appVault.propertiesVault[b].property.code || b;
+        return ca.localeCompare(cb, "pt-BR", { numeric: true });
+      });
+
+      const filtered = ids.filter(id => {
+        if (!q) return true;
+        const p = appVault.propertiesVault[id].property;
+        const hay = `${p.code} ${p.title} ${p.neighborhood} ${p.city} ${p.uf} ${p.ownerName}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      container.innerHTML = filtered.map(id => {
+        const rec = appVault.propertiesVault[id];
+        const p = rec.property;
+        const isAct = id === appVault.activePropertyId;
+        return `<button type="button" class="prop-dropdown-item ${isAct ? 'active' : ''}" onclick="selectProperty('${id}', event)">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong>${escapeHtml(p.code)}</strong> • ${escapeHtml(p.neighborhood || p.title)} <small style="color:var(--text-muted);">(${escapeHtml(p.city)}/${escapeHtml(p.uf)})</small></span>
+          <span>${isAct ? "✓" : ""}</span>
+        </button>`;
+      }).join("") || `<div style="font-size:0.8rem; color:var(--text-muted); padding:8px;">Nenhum imóvel encontrado.</div>`;
+    }
+
+    function selectProperty(id, ev) {
+      if (ev) ev.stopPropagation();
+      closePropertyDropdown();
+      if (!appVault.propertiesVault[id]) return;
+      appVault.activePropertyId = id;
+      persistVault();
+      renderAll();
+      showToast(`🏠 Imóvel selecionado: ${appVault.propertiesVault[id].property.code}`);
+    }
+
+    function openNewPropertyModal() {
+      const count = Object.keys(appVault.propertiesVault).length + 1;
+      document.getElementById("newPCode").value = "CAP-" + String(count).padStart(3, "0");
+      document.getElementById("newPTitle").value = "";
+      document.getElementById("newPCity").value = appVault.broker.cityBase || "Governador Valadares";
+      document.getElementById("newPUf").value = appVault.broker.ufBase || "MG";
+      document.getElementById("newPNeighborhood").value = "";
+      document.getElementById("newPOwnerName").value = "";
+      document.getElementById("newPOwnerPhone").value = "";
+      document.getElementById("modalNewProperty").classList.add("open");
+    }
+
+    function closeNewPropertyModal() {
+      document.getElementById("modalNewProperty").classList.remove("open");
+    }
+
+    function submitNewPropertyForm(e) {
+      e.preventDefault();
+      const code = document.getElementById("newPCode").value.trim().toUpperCase();
+      const netVal = Number(document.getElementById("newPNetVal").value) || 300000;
+      const commPct = 6;
+      const askInside = Math.round(netVal / (1 - commPct / 100));
+      const newId = "prop_" + Date.now();
+
+      appVault.propertiesVault[newId] = {
+        id: newId,
+        property: {
+          code: code,
+          stage: "Prospecção",
+          purpose: document.getElementById("newPPurpose").value,
+          type: "Urbano - Apartamento",
+          title: document.getElementById("newPTitle").value.trim(),
+          city: document.getElementById("newPCity").value.trim() || "Governador Valadares",
+          uf: document.getElementById("newPUf").value || "MG",
+          neighborhood: document.getElementById("newPNeighborhood").value.trim(),
+          address: "",
+          matricula: "",
+          areaPriv: 90,
+          areaTot: 110,
+          rooms: "3 Quartos (1 Suíte)",
+          parkingSolar: "1 Vaga • Sol da Manhã",
+          occupancy: "Desocupado",
+          ownerName: document.getElementById("newPOwnerName").value.trim(),
+          ownerDoc: "",
+          ownerPhone: document.getElementById("newPOwnerPhone").value.trim(),
+          marital: "Solteiro(a)",
+          spouse: "",
+          features: "",
+          driveFolderUrl: ""
+        },
+        pricing: {
+          netOwner: netVal,
+          commPct: commPct,
+          askPrice: askInside,
+          brokerSharePct: 100,
+          itbiPct: 2.5,
+          notaryPct: 2.0,
+          downPct: 20,
+          condo: 0,
+          iptu: 0,
+          rentVal: 0,
+          rentGuarantee: "Seguro-Fiança",
+          comparables: [
+            { desc: "Imóvel comparável 1 na mesma região", area: 90, price: askInside },
+            { desc: "Imóvel comparável 2 na mesma região", area: 95, price: Math.round(askInside * 1.04) },
+            { desc: "Imóvel comparável 3 na mesma região", area: 88, price: Math.round(askInside * 0.97) }
+          ]
+        },
+        captureChecklist: createDefaultCaptureChecklist(),
+        dueDiligence: createDefaultDueDiligence(),
+        signatures: { authSignedAt: "", lastHash: "", clientSigDataUrl: "" },
+        visits: []
+      };
+
+      appVault.activePropertyId = newId;
+      appVault.localDirty = true;
+      persistVault();
+      appendAudit("NOVO_IMOVEL", `Cadastrou ${code} (${appVault.propertiesVault[newId].property.city}/${appVault.propertiesVault[newId].property.uf}).`);
+      closeNewPropertyModal();
+      switchTab("capture");
+      showToast(`✅ Imóvel ${code} criado com cálculo de comissão por dentro!`);
+    }
+
+    function deleteCurrentProperty() {
+      const keys = Object.keys(appVault.propertiesVault);
+      if (keys.length <= 1) {
+        showToast("Mantenha pelo menos 1 imóvel na carteira.", true);
+        return;
+      }
+      const cur = getCurRec();
+      if (!window.confirm(`Deseja realmente excluir "${cur.property.code} — ${cur.property.title}"?\nUm snapshot local será salvo antes da exclusão.`)) return;
+      createManualSnapshot(`Antes de excluir ${cur.property.code}`, true);
+      delete appVault.propertiesVault[cur.id];
+      appVault.activePropertyId = Object.keys(appVault.propertiesVault)[0];
+      appVault.localDirty = true;
+      persistVault();
+      appendAudit("EXCLUIR_IMOVEL", `Removeu ${cur.property.code}.`);
+      renderAll();
+      showToast(`🗑️ Imóvel ${cur.property.code} removido com snapshot de segurança.`);
+    }
+
+    // =========================================================================
+    // DIAGNÓSTICO JURÍDICO E SEMÁFORO DE FINANCIABILIDADE
+    // =========================================================================
+    function evaluatePropertyDiagnostics(rec) {
+      const chk = rec.captureChecklist || [];
+      const isChecked = id => Boolean((chk.find(x => x.id === id) || {}).checked);
+      const p = rec.property || {};
+
+      const hasMat = isChecked("c1");
+      const hasHab = isChecked("c2");
+      const maritalOk = isChecked("c3");
+      const cleanOnus = isChecked("c4");
+      const authSigned = isChecked("c16") || Boolean(rec.signatures && rec.signatures.authSignedAt);
+
+      const issues = [];
+      if (!hasMat) issues.push("Sem matrícula individualizada confirmada em nome do vendedor (risco de posse/contrato de gaveta).");
+      if (!hasHab) issues.push("Área construída / Habite-se ainda não averbado (bancos recusam financiamento e uso de FGTS).");
+      if (!cleanOnus) issues.push("Verificar existência de ônus, penhora, usufruto, inventário ou saldo devedor bancário.");
+      if ((p.marital || "").includes("Casado") || (p.marital || "").includes("União")) {
+        if (!p.spouse || !p.spouse.trim()) issues.push("Proprietário casado/união estável: preencher nome e CPF do cônjuge para outorga uxória (Art. 1.647 CC).");
+      }
+      if (p.occupancy === "Alugado com Inquilino") {
+        issues.push("Imóvel locado: obrigatório notificar o inquilino para Direito de Preferência de 30 dias (Art. 27 da Lei 8.245/91).");
+      }
+      if (!authSigned) {
+        issues.push("Autorização de Divulgação pendente de assinatura (obrigatória antes de anunciar — Res. COFECI 458/95).");
+      }
+
+      let level = "red";
+      let title = "🔴 SOMENTE À VISTA / PENDÊNCIA DOCUMENTAL";
+      let shortBadge = "🔴 À Vista / Pendência";
+      if (hasMat && hasHab && cleanOnus && maritalOk) {
+        level = "green";
+        title = "🟢 APTO PARA FINANCIAMENTO BANCÁRIO + FGTS";
+        shortBadge = "🟢 Financiável + FGTS";
+      } else if (hasMat) {
+        level = "amber";
+        title = "🟡 FINANCIÁVEL APÓS REGULARIZAÇÃO / CONFERÊNCIA";
+        shortBadge = "🟡 Em Regularização";
+      }
+
+      const dd = rec.dueDiligence || [];
+      const ddDone = dd.filter(d => d.checked).length;
+      const ddPct = dd.length ? Math.round((ddDone / dd.length) * 100) : 0;
+
+      return { level, title, shortBadge, issues, authSigned, ddPct, chkDone: chk.filter(c => c.checked).length, chkTotal: chk.length };
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO E RENDERIZAÇÃO GERAL
+    // =========================================================================
+    function switchTab(tabId) {
+      closePropertyDropdown();
+      appVault.activeTab = tabId;
+      document.querySelectorAll(".tab-panel").forEach(sec => {
+        sec.style.display = (sec.id === `tab-${tabId}`) ? "block" : "none";
+      });
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+      });
+      if (tabId === "cloud" && !isUnlocked) {
+        openUnlockModal("Digite sua Senha Master para acessar a Nuvem Google e Backups.");
+      }
+      renderAll();
+      if (tabId === "docs") setTimeout(resizeAllSigCanvases, 60);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function syncHeaderOffset() {
+      const hdr = document.getElementById("mainHeader");
+      const bar = document.getElementById("fieldActionBar");
+      if (hdr) document.body.style.paddingTop = (hdr.offsetHeight + 16) + "px";
+      if (bar) document.body.style.paddingBottom = (bar.offsetHeight + 24) + "px";
+    }
+
+    function getBrokerCredentialLine() {
+      const b = appVault.broker;
+      if (b.mode === "estagiario") {
+        return `${b.name} • Estagiário TTI (${b.creci || "CRECI-" + b.ufBase}) • Sup.: ${b.supervisor || "Corretor Responsável"}`;
+      }
+      return `${b.name} • Corretor de Imóveis • ${b.creci || ("CRECI-" + b.ufBase)}`;
+    }
+
+    function renderAll() {
+      const b = appVault.broker;
+      const cur = getCurRec();
+      document.getElementById("headerBrokerSub").textContent = `${getBrokerCredentialLine()} • Base: ${b.cityBase}/${b.ufBase}`;
+      document.getElementById("barPropCode").textContent = cur.property.code;
+      document.getElementById("barPropSummary").textContent = `${cur.property.neighborhood || cur.property.title} • ${cur.property.city}/${cur.property.uf}`;
+
+      renderPropertyDropdownItems("");
+      renderDashboardTab();
+      renderCaptureTab();
+      renderPricingTab();
+      renderDueDiligenceTab();
+      renderDocsTab();
+      renderCloudTab();
+      applyLockUI();
+    }
+
+    // ABA 1: PAINEL
+    function renderDashboardTab() {
+      const b = appVault.broker;
+      document.getElementById("brkName").value = b.name || "Emanuel Quirino";
+      document.getElementById("brkMode").value = b.mode || "estagiario";
+      document.getElementById("brkCreci").value = b.creci || "";
+      document.getElementById("brkUfBase").value = b.ufBase || "MG";
+      document.getElementById("brkSupervisor").value = b.supervisor || "";
+      document.getElementById("brkPhone").value = b.phone || "";
+      document.getElementById("brkDoc").value = b.doc || "";
+      document.getElementById("brkCityBase").value = b.cityBase || "Governador Valadares";
+      document.getElementById("brkRegions").value = b.regions || "";
+
+      document.getElementById("supervisorBox").style.display = (b.mode === "estagiario") ? "block" : "none";
+      document.getElementById("brokerStatusBadge").textContent = (b.mode === "estagiario") ? `Estágio TTI • CRECI-${b.ufBase}` : `CRECI-${b.ufBase} Ativo`;
+      document.getElementById("creciRuleNotice").innerHTML = (b.mode === "estagiario")
+        ? `<strong>Modo Transição TTI (Lei 6.530/78 & CRECI-${escapeHtml(b.ufBase)}):</strong> Enquanto aguarda a carteira definitiva, todos os PDFs e termos saem identificados com seu nome + vínculo ao Supervisor/Imobiliária responsável. Assim que sair seu CRECI definitivo, altere o seletor acima para <em>Corretor de Imóveis</em>.`
+        : `<strong>Resolução COFECI 1.065/07:</strong> Seu nome profissional e inscrição <strong>${escapeHtml(b.creci)}</strong> são inseridos automaticamente em todas as Vitrines, Propostas, Fichas de Visita e Autorizações.`;
+
+      const recs = Object.values(appVault.propertiesVault);
+      let totalVgv = 0, myNetPotential = 0, finAptos = 0, totalVisits = 0;
+      const stagesMap = { "Prospecção": 0, "Captado": 0, "Em Visitas": 0, "Proposta": 0, "Fechado": 0 };
+      const citiesVgv = {};
+
+      recs.forEach(r => {
+        const ask = Number(r.pricing.askPrice || 0);
+        const comm = ask * ((Number(r.pricing.commPct) || 6) / 100);
+        const myCut = comm * ((Number(r.pricing.brokerSharePct) || 100) / 100);
+        totalVgv += ask;
+        myNetPotential += myCut;
+        const dg = evaluatePropertyDiagnostics(r);
+        if (dg.level === "green") finAptos++;
+        totalVisits += (r.visits || []).length;
+        const st = r.property.stage || "Prospecção";
+        stagesMap[st] = (stagesMap[st] || 0) + 1;
+        const cityKey = `${r.property.city || "GV"}/${r.property.uf || "MG"}`;
+        citiesVgv[cityKey] = (citiesVgv[cityKey] || 0) + ask;
+      });
+
+      document.getElementById("totalPropsBadge").textContent = `${recs.length} imóvel(is)`;
+      document.getElementById("dashboardKpis").innerHTML = `
+        <div class="kpi-box"><div class="kpi-label">🏢 VGV Total da Carteira</div><div class="kpi-val">${formatBRL(totalVgv)}</div><div class="kpi-sub">${recs.length} imóvel(is) sob gestão</div></div>
+        <div class="kpi-box"><div class="kpi-label">💰 Sua Comissão Potencial</div><div class="kpi-val" style="color:var(--accent)">${formatBRL(myNetPotential)}</div><div class="kpi-sub">Já descontando parcerias/imobiliária</div></div>
+        <div class="kpi-box"><div class="kpi-label">🟢 Aptos a Financiamento</div><div class="kpi-val">${finAptos} / ${recs.length}</div><div class="kpi-sub">Matrícula + Habite-se averbados</div></div>
+        <div class="kpi-box"><div class="kpi-label">🚶 Visitas & Segurança</div><div class="kpi-val">${totalVisits} <small style="font-size:0.8rem">visita(s)</small></div><div class="kpi-sub">${isUnlocked ? "🔓 Modo Master Ativo" : "🔒 Carteira Protegida"}</div></div>
+      `;
+
+      document.getElementById("portfolioQuickTable").innerHTML = recs.map(r => {
+        const dg = evaluatePropertyDiagnostics(r);
+        const cls = dg.level === "green" ? "badge-green" : (dg.level === "amber" ? "badge-amber" : "badge-red");
+        return `<tr style="cursor:pointer;" onclick="selectProperty('${r.id}'); switchTab('capture');">
+          <td><strong>${escapeHtml(r.property.code)}</strong></td>
+          <td>${escapeHtml(r.property.neighborhood)} <small style="color:var(--text-muted)">(${escapeHtml(r.property.city)}/${escapeHtml(r.property.uf)})</small></td>
+          <td><span class="badge badge-blue">${escapeHtml(r.property.stage)}</span></td>
+          <td><strong>${formatBRL(r.pricing.askPrice)}</strong></td>
+          <td><span class="badge ${cls}">${dg.shortBadge}</span></td>
+        </tr>`;
+      }).join("");
+
+      if (appVault.activeTab === "dashboard" && window.Chart) {
+        const ctx1 = document.getElementById("chartFunnel");
+        if (charts.funnel) charts.funnel.destroy();
+        charts.funnel = new Chart(ctx1, {
+          type: "bar",
+          data: {
+            labels: Object.keys(stagesMap),
+            datasets: [{ label: "Imóveis", data: Object.values(stagesMap), backgroundColor: ["#64748b", "#14b8a6", "#3b82f6", "#f59e0b", "#10b981"], borderRadius: 7 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8" } }, y: { ticks: { color: "#94a3b8", precision: 0 } } } }
+        });
+
+        const ctx2 = document.getElementById("chartCities");
+        if (charts.cities) charts.cities.destroy();
+        charts.cities = new Chart(ctx2, {
+          type: "doughnut",
+          data: {
+            labels: Object.keys(citiesVgv),
+            datasets: [{ data: Object.values(citiesVgv), backgroundColor: ["#14b8a6", "#3b82f6", "#f59e0b", "#10b981", "#8b5cf6"], borderWidth: 0 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1" } } } }
+        });
+      }
+    }
+
+    function updateBrokerFromUI() {
+      const b = appVault.broker;
+      b.name = document.getElementById("brkName").value.trim() || "Emanuel Quirino";
+      b.mode = document.getElementById("brkMode").value;
+      b.creci = document.getElementById("brkCreci").value.trim();
+      b.ufBase = document.getElementById("brkUfBase").value;
+      b.supervisor = document.getElementById("brkSupervisor").value.trim();
+      b.phone = document.getElementById("brkPhone").value.trim();
+      b.doc = document.getElementById("brkDoc").value.trim();
+      b.cityBase = document.getElementById("brkCityBase").value.trim() || "Governador Valadares";
+      b.regions = document.getElementById("brkRegions").value.trim();
+      appVault.localDirty = true;
+      persistVault();
+      renderAll();
+      showToast("✅ Credencial profissional atualizada!");
+    }
+
+    // ABA 2: CAPTAÇÃO & VISTORIA
+    function renderCaptureTab() {
+      const rec = getCurRec();
+      const p = rec.property;
+      const dg = evaluatePropertyDiagnostics(rec);
+
+      const semCls = dg.level === "green" ? "semaforo-green" : (dg.level === "amber" ? "semaforo-amber" : "semaforo-red");
+      const issuesHtml = dg.issues.length
+        ? `<ul style="margin:6px 0 0; padding-left:18px; font-size:0.8rem; color:#e2e8f0;">${dg.issues.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul>`
+        : `<div style="font-size:0.81rem; color:#a7f3d0; margin-top:4px;">Documentação primária e autorização validadas para comercialização segura.</div>`;
+
+      document.getElementById("semaforoContainer").innerHTML = `
+        <div class="semaforo-banner ${semCls}">
+          <div style="flex:1; min-width:250px;">
+            <div style="font-weight:900; font-size:0.98rem;">${dg.title}</div>
+            ${issuesHtml}
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+            <span class="badge badge-teal">Checklist: ${dg.chkDone}/${dg.chkTotal}</span>
+            <span class="badge badge-blue">Due Diligence: ${dg.ddPct}%</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("propHeaderTitle").textContent = `🏠 ${p.code} — ${p.title || "Imóvel"}`;
+      document.getElementById("pCode").value = p.code || "";
+      document.getElementById("pStage").value = p.stage || "Prospecção";
+      document.getElementById("pPurpose").value = p.purpose || "Venda";
+      document.getElementById("pType").value = p.type || "Urbano - Apartamento";
+      document.getElementById("pTitle").value = p.title || "";
+      document.getElementById("pCity").value = p.city || "Governador Valadares";
+      document.getElementById("pUf").value = p.uf || "MG";
+      document.getElementById("pNeighborhood").value = p.neighborhood || "";
+      document.getElementById("pAddress").value = p.address || "";
+      document.getElementById("pMatricula").value = p.matricula || "";
+      document.getElementById("pAreaPriv").value = p.areaPriv || 0;
+      document.getElementById("pAreaTot").value = p.areaTot || 0;
+      document.getElementById("pRooms").value = p.rooms || "";
+      document.getElementById("pParkingSolar").value = p.parkingSolar || "";
+      document.getElementById("pOccupancy").value = p.occupancy || "Desocupado";
+      document.getElementById("pOwnerName").value = p.ownerName || "";
+      document.getElementById("pOwnerDoc").value = p.ownerDoc || "";
+      document.getElementById("pOwnerPhone").value = p.ownerPhone || "";
+      document.getElementById("pMarital").value = p.marital || "Solteiro(a)";
+      document.getElementById("pSpouse").value = p.spouse || "";
+      document.getElementById("pFeatures").value = p.features || "";
+
+      // Alertas jurídicos automáticos (Outra UF, Inquilino Lei 8.245/91, Cônjuge)
+      const alerts = [];
+      if (p.uf && appVault.broker.ufBase && p.uf !== appVault.broker.ufBase) {
+        alerts.push(`<div class="legal-alert info"><strong>🗺️ Imóvel fora de ${escapeHtml(appVault.broker.ufBase)} (${escapeHtml(p.city)}/${escapeHtml(p.uf)}):</strong> Sua inscrição principal cobre todo o estado de ${escapeHtml(appVault.broker.ufBase)}. Para intermediar em ${escapeHtml(p.uf)}, verifique inscrição eventual/secundária junto ao CRECI-${escapeHtml(p.uf)} ou formalize parceria de co-corretagem (Art. 728 do Código Civil) com corretor habilitado local.</div>`);
+      }
+      if (p.occupancy === "Alugado com Inquilino" && p.purpose.includes("Venda")) {
+        alerts.push(`<div class="legal-alert"><strong>⚖️ Lei do Inquilinato (Lei 8.245/91, Arts. 27 e 28):</strong> Como o imóvel está alugado, o proprietário deve notificar formalmente o inquilino dando <strong>direito de preferência</strong> nas mesmas condições do negócio. O inquilino tem <strong>30 dias</strong> para se manifestar, e as visitas devem ser combinadas previamente (Art. 23, IX).</div>`);
+      }
+      document.getElementById("dynamicLegalAlerts").innerHTML = alerts.join("");
+
+      // Categorias do Checklist
+      const cats = ["ALL", "1. Documentação e Jurídico", "2. Valores e Negociação", "3. Vistoria Física e Diferenciais", "4. Mídia, Visitas e CRECI"];
+      const activeCat = appVault.activeChecklistCat || "ALL";
+      document.getElementById("checklistCatBar").innerHTML = cats.map(c =>
+        `<button type="button" class="cat-pill ${c === activeCat ? 'active' : ''}" onclick="appVault.activeChecklistCat='${c}'; renderCaptureTab();">${c === "ALL" ? "📋 Todos (" + dg.chkDone + "/" + dg.chkTotal + ")" : escapeHtml(c)}</button>`
+      ).join("");
+
+      document.getElementById("captureProgressSub").textContent = `${dg.chkDone} de ${dg.chkTotal} verificações concluídas`;
+
+      const list = (rec.captureChecklist || []).filter(item => activeCat === "ALL" || item.category === activeCat);
+      document.getElementById("checklistItemsContainer").innerHTML = list.map(item => `
+        <div class="chk-item ${item.checked ? 'done' : ''}">
+          <div class="chk-row">
+            <div style="flex:1;">
+              <div style="margin-bottom:3px;"><span class="badge badge-blue">${escapeHtml(item.category)}</span></div>
+              <div class="chk-title">${escapeHtml(item.label)}</div>
+              <div class="chk-sub">${escapeHtml(item.sub || "")}</div>
+              <input type="text" class="chk-note-input" placeholder="📝 Anotação da vistoria neste item..." value="${escapeHtml(item.note || "")}" onchange="updateChecklistNote('${item.id}', this.value)" />
+            </div>
+            <button type="button" class="check-btn ${item.checked ? 'done' : ''}" onclick="toggleChecklistItem('${item.id}')">✓</button>
+          </div>
+        </div>
+      `).join("");
+
+      renderLocalMediaGallery();
+    }
+
+    function savePropFieldsFromUI() {
+      const rec = getCurRec();
+      const p = rec.property;
+      p.code = document.getElementById("pCode").value.trim() || p.code;
+      p.stage = document.getElementById("pStage").value;
+      p.purpose = document.getElementById("pPurpose").value;
+      p.type = document.getElementById("pType").value;
+      p.title = document.getElementById("pTitle").value.trim();
+      p.city = document.getElementById("pCity").value.trim() || "Governador Valadares";
+      p.uf = document.getElementById("pUf").value || "MG";
+      p.neighborhood = document.getElementById("pNeighborhood").value.trim();
+      p.address = document.getElementById("pAddress").value.trim();
+      p.matricula = document.getElementById("pMatricula").value.trim();
+      p.areaPriv = Number(document.getElementById("pAreaPriv").value) || 0;
+      p.areaTot = Number(document.getElementById("pAreaTot").value) || 0;
+      p.rooms = document.getElementById("pRooms").value.trim();
+      p.parkingSolar = document.getElementById("pParkingSolar").value.trim();
+      p.occupancy = document.getElementById("pOccupancy").value;
+      p.ownerName = document.getElementById("pOwnerName").value.trim();
+      p.ownerDoc = document.getElementById("pOwnerDoc").value.trim();
+      p.ownerPhone = document.getElementById("pOwnerPhone").value.trim();
+      p.marital = document.getElementById("pMarital").value;
+      p.spouse = document.getElementById("pSpouse").value.trim();
+      p.features = document.getElementById("pFeatures").value.trim();
+
+      appVault.visitInProgress = true;
+      appVault.localDirty = true;
+      persistVault();
+      renderAll();
+    }
+
+    function toggleChecklistItem(itemId) {
+      const rec = getCurRec();
+      const found = (rec.captureChecklist || []).find(x => x.id === itemId);
+      if (!found) return;
+      found.checked = !found.checked;
+      appVault.visitInProgress = true;
+      appVault.localDirty = true;
+      persistVault();
+      renderCaptureTab();
+      applyLockUI();
+    }
+
+    function updateChecklistNote(itemId, val) {
+      const rec = getCurRec();
+      const found = (rec.captureChecklist || []).find(x => x.id === itemId);
+      if (!found) return;
+      found.note = val.trim();
+      appVault.visitInProgress = true;
+      appVault.localDirty = true;
+      persistVault();
+    }
+
+    function addCustomChecklistItem() {
+      const lbl = window.prompt("Qual verificação personalizada deseja incluir neste imóvel?");
+      if (!lbl || !lbl.trim()) return;
+      const rec = getCurRec();
+      rec.captureChecklist.push({
+        id: "cust_" + Date.now(),
+        category: "3. Vistoria Física e Diferenciais",
+        label: lbl.trim(),
+        sub: "Verificação específica adicionada pelo corretor.",
+        checked: false,
+        note: ""
+      });
+      appVault.localDirty = true;
+      persistVault();
+      renderCaptureTab();
+    }
+
+    async function finishVisitAndSync() {
+      appVault.visitInProgress = false;
+      appVault.localDirty = true;
+      persistVault();
+      applyLockUI();
+      const url = getWebhookUrl();
+      const authKey = sessionMasterKey || getSavedDeviceKey();
+      if (url && authKey && navigator.onLine) {
+        await pushToCloudInternal(authKey, false);
+      } else {
+        showToast("✅ Vistoria salva com segurança neste aparelho!");
+      }
+    }
+
+    // ABA 3: PRECIFICAÇÃO & CUSTOS
+    function applyCreciPreset(pct) {
+      const rec = getCurRec();
+      rec.pricing.commPct = pct;
+      const net = Number(rec.pricing.netOwner) || 0;
+      if (net > 0 && pct < 100) {
+        rec.pricing.askPrice = Math.round(net / (1 - pct / 100));
+      }
+      appVault.localDirty = true;
+      persistVault();
+      renderPricingTab();
+      showToast(`💰 Percentual ajustado para ${pct}% (cálculo por dentro recalculado).`);
+    }
+
+    function recalcPricingFromUI(source) {
+      const rec = getCurRec();
+      const pr = rec.pricing;
+      pr.netOwner = Number(document.getElementById("prNetOwner").value) || 0;
+      pr.commPct = Math.min(50, Math.max(0, Number(document.getElementById("prCommPct").value) || 0));
+      pr.brokerSharePct = Number(document.getElementById("prBrokerSharePct").value) || 100;
+      pr.itbiPct = Number(document.getElementById("prItbiPct").value) || 2.5;
+      pr.notaryPct = Number(document.getElementById("prNotaryPct").value) || 2.0;
+      pr.downPct = Math.min(100, Math.max(0, Number(document.getElementById("prDownPct").value) || 20));
+      pr.condo = Number(document.getElementById("prCondo").value) || 0;
+      pr.iptu = Number(document.getElementById("prIptu").value) || 0;
+      pr.rentVal = Number(document.getElementById("prRentVal").value) || 0;
+      pr.rentGuarantee = document.getElementById("prRentGuarantee").value;
+
+      if (source === "net") {
+        pr.askPrice = pr.commPct < 100 ? Math.round(pr.netOwner / (1 - pr.commPct / 100)) : pr.netOwner;
+      } else {
+        pr.askPrice = Number(document.getElementById("prAskPrice").value) || 0;
+      }
+      pr.commValue = Math.round(pr.askPrice * (pr.commPct / 100));
+      appVault.localDirty = true;
+      persistVault();
+      renderPricingTab();
+    }
+
+    function renderPricingTab() {
+      const rec = getCurRec();
+      const p = rec.property;
+      const pr = rec.pricing;
+
+      document.getElementById("prNetOwner").value = pr.netOwner || 0;
+      document.getElementById("prCommPct").value = pr.commPct || 6;
+      document.getElementById("prAskPrice").value = pr.askPrice || 0;
+      document.getElementById("prBrokerSharePct").value = String(pr.brokerSharePct || 100);
+      document.getElementById("prItbiPct").value = pr.itbiPct ?? 2.5;
+      document.getElementById("prNotaryPct").value = pr.notaryPct ?? 2.0;
+      document.getElementById("prDownPct").value = pr.downPct ?? 20;
+      document.getElementById("prCondo").value = pr.condo || 0;
+      document.getElementById("prIptu").value = pr.iptu || 0;
+      document.getElementById("prRentVal").value = pr.rentVal || 0;
+      document.getElementById("prRentGuarantee").value = pr.rentGuarantee || "Seguro-Fiança";
+      document.getElementById("cityTaxBadge").textContent = `${p.city}/${p.uf}`;
+
+      const rate = (Number(pr.commPct) || 0) / 100;
+      const correctGross = rate < 1 ? (pr.netOwner / (1 - rate)) : pr.netOwner;
+      const wrongGross = pr.netOwner * (1 + rate);
+      const ownerLossIfWrong = pr.netOwner - (wrongGross * (1 - rate));
+
+      const actualComm = pr.askPrice * rate;
+      const actualOwnerNet = pr.askPrice - actualComm;
+      const myShare = actualComm * ((Number(pr.brokerSharePct) || 100) / 100);
+      const areaRef = Number(p.areaPriv) || Number(p.areaTot) || 1;
+      const pricePerSqm = pr.askPrice / areaRef;
+
+      document.getElementById("pricingKpis").innerHTML = `
+        <div class="kpi-box"><div class="kpi-label">🏷️ Valor Oficial de Anúncio</div><div class="kpi-val">${formatBRL(pr.askPrice)}</div><div class="kpi-sub">${formatBRL(pricePerSqm)} / m² (${areaRef} m²)</div></div>
+        <div class="kpi-box"><div class="kpi-label">🤝 Líquido Real do Proprietário</div><div class="kpi-val">${formatBRL(actualOwnerNet)}</div><div class="kpi-sub">Meta do dono: ${formatBRL(pr.netOwner)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">💼 Honorários Totais (${pr.commPct}%)</div><div class="kpi-val">${formatBRL(actualComm)}</div><div class="kpi-sub">Tabela ref. CRECI-MG: Urbano 6%-8%</div></div>
+        <div class="kpi-box"><div class="kpi-label">🎯 Sua Parte (${pr.brokerSharePct}%)</div><div class="kpi-val" style="color:var(--accent)">${formatBRL(myShare)}</div><div class="kpi-sub">${pr.brokerSharePct == 50 ? "Co-corretagem Fifty (Art. 728 CC)" : "Participação configurada"}</div></div>
+      `;
+
+      document.getElementById("commissionMathExplain").innerHTML = `
+        <strong>Por que calcular "Por Dentro"?</strong> Para o proprietário receber <strong>${formatBRL(pr.netOwner)}</strong> limpos pagando <strong>${pr.commPct}%</strong>, o preço exato por dentro é <strong>${formatBRL(correctGross)}</strong> (Fórmula: <code>Líquido ÷ (1 − ${rate.toFixed(3)})</code>). Se você apenas somasse +${pr.commPct}% por fora (${formatBRL(wrongGross)}), ao descontar a comissão faltariam <strong>${formatBRL(ownerLossIfWrong)}</strong> no bolso do proprietário!
+      `;
+
+      const downVal = pr.askPrice * ((Number(pr.downPct) || 20) / 100);
+      const finVal = Math.max(0, pr.askPrice - downVal);
+      const itbiVal = pr.askPrice * ((Number(pr.itbiPct) || 0) / 100);
+      const notaryVal = pr.askPrice * ((Number(pr.notaryPct) || 0) / 100);
+      const totalDocsBuyer = itbiVal + notaryVal;
+
+      let rentAlertHtml = "";
+      if (pr.rentGuarantee === "DUPLA_INVALIDA") {
+        rentAlertHtml = `<div class="legal-alert danger"><strong>🚫 BLOQUEIO LEGAL — Lei do Inquilinato (Art. 37, parágrafo único e Art. 43, II da Lei 8.245/91):</strong> É <strong>nula de pleno direito</strong> (e constitui contravenção penal) exigir mais de uma modalidade de garantia num mesmo contrato de locação! Escolha apenas UMA garantia (ex: somente Caução OU somente Fiador OU Seguro-Fiança).</div>`;
+      } else if (pr.rentVal > 0) {
+        rentAlertHtml = `<div class="legal-alert info"><strong>🔑 Resumo Locação:</strong> Aluguel ${formatBRL(pr.rentVal)} + Condomínio ${formatBRL(pr.condo)} + IPTU mensal est. ${formatBRL((pr.iptu || 0) / 12)} = Pacote mensal de <strong>${formatBRL(pr.rentVal + pr.condo + ((pr.iptu || 0) / 12))}</strong> • Garantia única válida: <strong>${escapeHtml(pr.rentGuarantee)}</strong>.</div>`;
+      }
+
+      document.getElementById("buyerCostsSummary").innerHTML = `
+        <div style="background:var(--bg-card-alt); border:1px solid var(--border); border-radius:10px; padding:11px;">
+          <div>• <strong>Entrada (${pr.downPct}%):</strong> ${formatBRL(downVal)} | <strong>Financiamento (${100 - pr.downPct}%):</strong> ${formatBRL(finVal)}</div>
+          <div style="margin-top:4px;">• <strong>ITBI Estimado (${pr.itbiPct}% em ${escapeHtml(p.city)}):</strong> ${formatBRL(itbiVal)} <small style="color:var(--text-muted)">(confirmar alíquota/pauta na prefeitura local)</small></div>
+          <div style="margin-top:4px;">• <strong>Escritura + Registro Cartorário (${pr.notaryPct}% est. ${escapeHtml(p.uf)}):</strong> ${formatBRL(notaryVal)} <small style="color:var(--text-muted)">(sujeito à tabela oficial estadual/desconto 1º imóvel SFH)</small></div>
+          <div style="margin-top:6px; padding-top:6px; border-top:1px solid var(--border); color:var(--accent); font-weight:800;">➔ Reserva Total p/ Documentação do Comprador: ~${formatBRL(totalDocsBuyer)}</div>
+        </div>
+        ${rentAlertHtml}
+      `;
+
+      // Tabela CMA (Comparables)
+      if (!Array.isArray(pr.comparables) || pr.comparables.length < 3) {
+        pr.comparables = [
+          { desc: "Amostra 1 no mesmo bairro", area: areaRef, price: pr.askPrice },
+          { desc: "Amostra 2 no mesmo bairro", area: areaRef, price: pr.askPrice },
+          { desc: "Amostra 3 no mesmo bairro", area: areaRef, price: pr.askPrice }
+        ];
+      }
+      let sumSqm = 0, validCount = 0;
+      document.getElementById("cmaTableBody").innerHTML = pr.comparables.map((c, idx) => {
+        const sqm = (Number(c.area) > 0) ? (Number(c.price) / Number(c.area)) : 0;
+        if (sqm > 0) { sumSqm += sqm; validCount++; }
+        return `<tr>
+          <td><input type="text" value="${escapeHtml(c.desc)}" onchange="updateComparable(${idx}, 'desc', this.value)" /></td>
+          <td style="max-width:110px;"><input type="number" step="1" value="${c.area}" onchange="updateComparable(${idx}, 'area', Number(this.value))" /></td>
+          <td style="max-width:150px;"><input type="number" step="1000" value="${c.price}" onchange="updateComparable(${idx}, 'price', Number(this.value))" /></td>
+          <td><strong>${formatBRL(sqm)}/m²</strong></td>
+        </tr>`;
+      }).join("");
+
+      const avgSqm = validCount ? (sumSqm / validCount) : 0;
+      const fairMarketVal = avgSqm * areaRef;
+      const diffPct = fairMarketVal > 0 ? (((pr.askPrice - fairMarketVal) / fairMarketVal) * 100) : 0;
+      const vBadge = document.getElementById("cmaVerdictBadge");
+      if (Math.abs(diffPct) <= 6) {
+        vBadge.className = "badge badge-green";
+        vBadge.textContent = "✅ Preço Dentro do Mercado";
+      } else if (diffPct > 6) {
+        vBadge.className = "badge badge-amber";
+        vBadge.textContent = `⚠️ +${diffPct.toFixed(1)}% Acima da Média`;
+      } else {
+        vBadge.className = "badge badge-teal";
+        vBadge.textContent = `🔥 ${diffPct.toFixed(1)}% Abaixo (Oportunidade)`;
+      }
+
+      document.getElementById("cmaSummaryFooter").innerHTML = `
+        Média da região: <strong>${formatBRL(avgSqm)}/m²</strong> • Valor de Mercado Estimado para ${areaRef} m²: <strong style="color:#fff;">${formatBRL(fairMarketVal)}</strong> (Faixa competitiva sugerida: ${formatBRL(fairMarketVal * 0.95)} a ${formatBRL(fairMarketVal * 1.05)}).
+      `;
+    }
+
+    function updateComparable(idx, field, val) {
+      const rec = getCurRec();
+      rec.pricing.comparables[idx][field] = val;
+      appVault.localDirty = true;
+      persistVault();
+      renderPricingTab();
+    }
+
+    // ABA 4: DUE DILIGENCE
+    function renderDueDiligenceTab() {
+      const rec = getCurRec();
+      const dd = rec.dueDiligence || [];
+      const done = dd.filter(x => x.checked).length;
+      const pct = dd.length ? Math.round((done / dd.length) * 100) : 0;
+
+      document.getElementById("ddScoreBadge").textContent = `${pct}% Auditado (${done}/${dd.length})`;
+      document.getElementById("ddProgressBar").style.width = pct + "%";
+
+      document.getElementById("dueDiligenceContainer").innerHTML = dd.map(item => `
+        <div class="chk-item ${item.checked ? 'done' : ''}">
+          <div class="chk-row">
+            <div>
+              <span class="badge ${item.group === 'Imóvel' ? 'badge-teal' : (item.group === 'Vendedores' ? 'badge-amber' : 'badge-blue')}">${escapeHtml(item.group)}</span>
+              <div class="chk-title" style="margin-top:4px;">${escapeHtml(item.label)}</div>
+            </div>
+            <button type="button" class="check-btn ${item.checked ? 'done' : ''}" onclick="toggleDueDiligence('${item.id}')">✓</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function toggleDueDiligence(id) {
+      const rec = getCurRec();
+      const found = (rec.dueDiligence || []).find(x => x.id === id);
+      if (!found) return;
+      found.checked = !found.checked;
+      appVault.localDirty = true;
+      persistVault();
+      renderDueDiligenceTab();
+    }
+
+    // =========================================================================
+    // ABA 5: QUADRO DE ASSINATURA (<CANVAS>), HASH SHA-256 E GERADOR DE 4 PDFS
+    // =========================================================================
+    function initSignaturePad(canvasId, storageAutoSaveKey = null) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let drawing = false;
+      let hasInk = false;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const prev = hasInk ? canvas.toDataURL() : (storageAutoSaveKey ? localStorage.getItem(storageAutoSaveKey) : null);
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        ctx.lineWidth = 2.3;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#0f172a";
+        if (prev) {
+          const img = new Image();
+          img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); hasInk = true; };
+          img.src = prev;
+        }
+      }
+
+      function getPos(e) {
+        const r = canvas.getBoundingClientRect();
+        const pt = (e.touches && e.touches[0]) ? e.touches[0] : e;
+        return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+      }
+
+      function start(e) {
+        e.preventDefault();
+        drawing = true;
+        hasInk = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      }
+      function move(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      }
+      function end() {
+        if (!drawing) return;
+        drawing = false;
+        if (storageAutoSaveKey && hasInk) {
+          try { localStorage.setItem(storageAutoSaveKey, canvas.toDataURL("image/png")); } catch (err) {}
+        }
+      }
+
+      canvas.addEventListener("mousedown", start);
+      canvas.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", end);
+      canvas.addEventListener("touchstart", start, { passive: false });
+      canvas.addEventListener("touchmove", move, { passive: false });
+      window.addEventListener("touchend", end);
+
+      sigPads[canvasId] = {
+        canvas,
+        ctx,
+        resize,
+        clear: () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          hasInk = false;
+          if (storageAutoSaveKey) localStorage.removeItem(storageAutoSaveKey);
+        },
+        getDataUrl: () => hasInk ? canvas.toDataURL("image/png") : ""
+      };
+      resize();
+    }
+
+    function resizeAllSigCanvases() {
+      Object.values(sigPads).forEach(p => p.resize());
+    }
+
+    function clearCanvas(id) {
+      if (sigPads[id]) sigPads[id].clear();
+    }
+
+    async function computeSHA256Short(text) {
+      try {
+        const enc = new TextEncoder().encode(text);
+        const buf = await crypto.subtle.digest("SHA-256", enc);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 20).toUpperCase();
+      } catch (e) {
+        return "EQ-" + Date.now().toString(16).toUpperCase();
+      }
+    }
+
+    function updateDocFormUI() {
+      const t = document.getElementById("docTypeSelect").value;
+      document.getElementById("exclusivityWrap").style.display = (t === "autorizacao") ? "block" : "none";
+      document.getElementById("visitorProposalFields").style.display = (t === "vitrine") ? "none" : "grid";
+    }
+
+    function renderDocsTab() {
+      const rec = getCurRec();
+      updateDocFormUI();
+      const dtEl = document.getElementById("calDateTime");
+      if (dtEl && !dtEl.value) {
+        const tom = new Date(Date.now() + 86400000);
+        dtEl.value = tom.toISOString().slice(0, 16);
+      }
+
+      const visits = (rec.visits || []).slice().reverse();
+      document.getElementById("visitsHistoryList").innerHTML = visits.length ? visits.map(v => `
+        <div class="chk-item" style="margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div>
+              <span class="badge badge-teal">${escapeHtml(v.kind)}</span>
+              <strong style="margin-left:6px;">${escapeHtml(v.clientName || "Contato")}</strong>
+              <div style="font-size:0.76rem; color:var(--text-muted); margin-top:2px;">📅 ${escapeHtml(String(v.date || "").replace("T", " "))} ${v.clientDoc ? "• CPF: " + escapeHtml(v.clientDoc) : ""}</div>
+            </div>
+            <div>${v.signed ? `<span class="badge badge-green">✍️ Assinado</span>` : `<span class="badge badge-blue">Agendado</span>`}</div>
+          </div>
+          ${v.notes ? `<div style="font-size:0.8rem; color:#cbd5e1; margin-top:5px;">${escapeHtml(v.notes)}</div>` : ""}
+        </div>
+      `).join("") : `<div style="font-size:0.8rem; color:var(--text-muted);">Nenhuma visita ou termo registrado neste imóvel ainda.</div>`;
+    }
+
+    async function stampSignatureAndPrint() {
+      const docType = document.getElementById("docTypeSelect").value;
+      if (docType === "vitrine") {
+        await printBuyerShowcaseDirect();
+        return;
+      }
+      const rec = getCurRec();
+      const p = rec.property;
+      const pr = rec.pricing;
+      const b = appVault.broker;
+      const nowStr = new Date().toLocaleString("pt-BR");
+
+      const clientName = document.getElementById("docClientName").value.trim() || p.ownerName || "Cliente Signatário";
+      const clientDoc = document.getElementById("docClientDoc").value.trim() || p.ownerDoc || "Não informado";
+      const clientPhone = document.getElementById("docClientPhone").value.trim() || p.ownerPhone || "";
+      const offerVal = document.getElementById("docOfferVal").value.trim() || formatBRL(pr.askPrice);
+      const offerTerms = document.getElementById("docOfferTerms").value.trim() || "Conforme condições negociadas entre as partes.";
+
+      const clientSig = sigPads["sigClientCanvas"] ? sigPads["sigClientCanvas"].getDataUrl() : "";
+      const brokerSig = sigPads["sigBrokerCanvas"] ? sigPads["sigBrokerCanvas"].getDataUrl() : "";
+
+      const hashPayload = `${docType}|${p.code}|${clientName}|${clientDoc}|${pr.askPrice}|${nowStr}`;
+      const docHash = await computeSHA256Short(hashPayload);
+
+      if (docType === "autorizacao") {
+        rec.signatures.authSignedAt = nowStr;
+        rec.signatures.lastHash = docHash;
+        const c16 = (rec.captureChecklist || []).find(x => x.id === "c16");
+        if (c16) c16.checked = true;
+        if (p.stage === "Prospecção") p.stage = "Captado";
+      } else {
+        rec.visits.push({
+          id: "vis_" + Date.now(),
+          date: nowStr,
+          kind: docType === "visita" ? "Ficha de Visita (Art. 727 CC)" : "Proposta Formal",
+          clientName,
+          clientDoc,
+          clientPhone,
+          notes: docType === "proposta" ? `Proposta: ${offerVal} — ${offerTerms}` : "Visita presencial realizada e termo emitido.",
+          signed: Boolean(clientSig)
+        });
+        const dd12 = (rec.dueDiligence || []).find(x => x.id === "dd12");
+        if (dd12) dd12.checked = true;
+      }
+
+      appVault.localDirty = true;
+      persistVault();
+      renderAll();
+
+      buildLegalPdfSheet({ docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, nowStr, docHash });
+      window.print();
+    }
+
+    function buildLegalPdfSheet(ctx) {
+      const { docType, rec, b, clientName, clientDoc, clientPhone, offerVal, offerTerms, clientSig, brokerSig, nowStr, docHash } = ctx;
+      const p = rec.property;
+      const pr = rec.pricing;
+      const sheet = document.getElementById("pdfDocumentSheet");
+      const excl = document.getElementById("docExclusivity").value;
+
+      const sigBlockHtml = `
+        <div class="pdf-sig-grid">
+          <div class="pdf-sig-box">
+            ${clientSig ? `<img src="${clientSig}" class="pdf-sig-img" alt="Assinatura Cliente" />` : `<div style="height:58px;"></div>`}
+            <div style="border-top:1px solid #334155; padding-top:4px; font-weight:800;">${escapeHtml(clientName)}</div>
+            <div style="font-size:7.6pt; color:#475569;">CPF/CNPJ: ${escapeHtml(clientDoc)} ${clientPhone ? "• Tel: " + escapeHtml(clientPhone) : ""}</div>
+          </div>
+          <div class="pdf-sig-box">
+            ${brokerSig ? `<img src="${brokerSig}" class="pdf-sig-img" alt="Assinatura Corretor" />` : `<div style="height:58px;"></div>`}
+            <div style="border-top:1px solid #334155; padding-top:4px; font-weight:800;">${escapeHtml(b.name)}</div>
+            <div style="font-size:7.6pt; color:#475569;">${escapeHtml(getBrokerCredentialLine())}</div>
+          </div>
+        </div>
+        <div class="pdf-foot">
+          <span>Local e Data: ${escapeHtml(p.city)}/${escapeHtml(p.uf)}, ${nowStr} • Validade Eletrônica: MP 2.200-2/2001 (Art. 10 §2º) & Lei 14.063/2020</span>
+          <span>Hash SHA-256: <strong>${docHash}</strong></span>
+        </div>
+      `;
+
+      if (docType === "autorizacao") {
+        const isExcl = excl.startsWith("com");
+        const days = excl === "com_90" ? 90 : 180;
+        sheet.innerHTML = `
+          <div class="pdf-header">
+            <div>
+              <h1 class="pdf-title">AUTORIZAÇÃO DE DIVULGAÇÃO E INTERMEDIAÇÃO IMOBILIÁRIA</h1>
+              <div class="pdf-sub">${escapeHtml(getBrokerCredentialLine())} • Código: <strong>${escapeHtml(p.code)}</strong></div>
+            </div>
+            <span class="pdf-tag">${isExcl ? "COM EXCLUSIVIDADE (" + days + " DIAS)" : "SEM EXCLUSIVIDADE"}</span>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">1. Qualificação do(a) Contratante / Proprietário(a)</div>
+            <div><strong>Nome:</strong> ${escapeHtml(p.ownerName || clientName)} • <strong>CPF/CNPJ:</strong> ${escapeHtml(p.ownerDoc || clientDoc)} • <strong>Estado Civil:</strong> ${escapeHtml(p.marital)}</div>
+            ${p.spouse ? `<div><strong>Cônjuge / Anuente:</strong> ${escapeHtml(p.spouse)}</div>` : ""}
+            <div><strong>Contato:</strong> ${escapeHtml(p.ownerPhone || clientPhone)}</div>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">2. Objeto Imobiliário e Condições Comerciais</div>
+            <div><strong>Imóvel:</strong> ${escapeHtml(p.type)} — ${escapeHtml(p.title)}</div>
+            <div><strong>Endereço:</strong> ${escapeHtml(p.address || p.neighborhood)} — Bairro ${escapeHtml(p.neighborhood)} — <strong>${escapeHtml(p.city)}/${escapeHtml(p.uf)}</strong></div>
+            <div><strong>Registro / Matrícula:</strong> ${escapeHtml(p.matricula || "A apresentar")} • <strong>Áreas:</strong> ${p.areaPriv} m² priv. / ${p.areaTot} m² total</div>
+            <div><strong>Valor Autorizado para Anúncio (${escapeHtml(p.purpose)}):</strong> <strong>${formatBRL(pr.askPrice)}</strong> (Valor líquido estimado ao proprietário: ${formatBRL(pr.askPrice * (1 - pr.commPct / 100))})</div>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">3. Cláusulas Legais (Lei 6.530/78, Res. COFECI 458/95 e Código Civil Arts. 722–729)</div>
+            <p class="pdf-clause"><strong>3.1. Autorização Publicitária:</strong> Em cumprimento à Lei Federal nº 6.530/78 e à Resolução COFECI nº 458/95, o(a) CONTRATANTE autoriza a divulgação do imóvel acima em portais imobiliários, redes sociais, vídeos e visitas acompanhadas, pelo prazo de <strong>${days} dias</strong>, em caráter <strong>${isExcl ? "EXCLUSIVO" : "NÃO EXCLUSIVO"}</strong>.</p>
+            <p class="pdf-clause"><strong>3.2. Honorários de Corretagem:</strong> Caso a transação seja concretizada com comprador/locatário apresentado ou aproximado pelo profissional ora autorizado, serão devidos honorários de <strong>${pr.commPct}% (${formatBRL(pr.askPrice * (pr.commPct / 100))})</strong> sobre o valor efetivo da venda (ou 1º aluguel integral no caso de locação, conforme tabela referencial CRECI-MG), pagos no ato do recebimento do sinal/arras ou assinatura do contrato.</p>
+            <p class="pdf-clause"><strong>3.3. Proteção à Aproximação Útil (Art. 727 do Código Civil):</strong> A remuneração permanece devida caso o negócio venha a se realizar posteriormente, mesmo após o término do prazo acima, diretamente entre o(a) CONTRATANTE e cliente efetivamente apresentado(a) e registrado(a) em Ficha de Visita durante a vigência desta autorização.</p>
+            <p class="pdf-clause"><strong>3.4. Declaração Documental e LGPD (Lei 13.709/18):</strong> O(A) CONTRATANTE declara ser legítimo(a) titular/possuidor(a) do imóvel, informando eventuais ônus ou locações vigentes (respeitando o Art. 27 da Lei 8.245/91), e autoriza o uso dos dados estritamente para fins de intermediação e auditoria jurídica da transação.</p>
+          </div>
+          ${sigBlockHtml}
+        `;
+      } else if (docType === "visita") {
+        sheet.innerHTML = `
+          <div class="pdf-header">
+            <div>
+              <h1 class="pdf-title">TERMO E DECLARAÇÃO DE VISITA IMOBILIÁRIA</h1>
+              <div class="pdf-sub">${escapeHtml(getBrokerCredentialLine())} • Código do Imóvel: <strong>${escapeHtml(p.code)}</strong></div>
+            </div>
+            <span class="pdf-tag">ART. 727 CÓDIGO CIVIL</span>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">1. Identificação do(a) Cliente Visitante / Interessado(a)</div>
+            <div><strong>Nome Completo:</strong> ${escapeHtml(clientName)}</div>
+            <div><strong>CPF/CNPJ:</strong> ${escapeHtml(clientDoc)} • <strong>Telefone/WhatsApp:</strong> ${escapeHtml(clientPhone)}</div>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">2. Imóvel Apresentado na Visita</div>
+            <div><strong>Imóvel:</strong> ${escapeHtml(p.code)} — ${escapeHtml(p.type)} (${escapeHtml(p.title)})</div>
+            <div><strong>Localização:</strong> ${escapeHtml(p.address || p.neighborhood)}, Bairro ${escapeHtml(p.neighborhood)} — <strong>${escapeHtml(p.city)}/${escapeHtml(p.uf)}</strong></div>
+            <div><strong>Valor Apresentado (${escapeHtml(p.purpose)}):</strong> <strong>${formatBRL(pr.askPrice)}</strong> ${pr.rentVal > 0 && p.purpose.includes("Locação") ? (" / Aluguel: " + formatBRL(pr.rentVal)) : ""}</div>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">3. Reconhecimento de Aproximação e Intermediação</div>
+            <p class="pdf-clause"><strong>3.1.</strong> Declaro, para os devidos fins de direito e nos termos dos <strong>Arts. 722 a 729 do Código Civil Brasileiro</strong>, que visitei e tomei conhecimento das condições do imóvel acima descrito por apresentação e intermediação direta de <strong>${escapeHtml(b.name)}</strong> (${escapeHtml(getBrokerCredentialLine())}).</p>
+            <p class="pdf-clause"><strong>3.2.</strong> Comprometo-me a conduzir toda e qualquer tratativa, proposta ou negociação referente a este imóvel exclusivamente por intermédio do referido profissional, estando ciente de que a negociação direta com o proprietário (por mim, cônjuge, sócio ou interposta pessoa) configura resultado útil da aproximação realizada (Art. 727 do Código Civil).</p>
+          </div>
+          ${sigBlockHtml}
+        `;
+      } else if (docType === "proposta") {
+        sheet.innerHTML = `
+          <div class="pdf-header">
+            <div>
+              <h1 class="pdf-title">PROPOSTA FORMAL DE ${p.purpose.toUpperCase().includes("LOCAÇÃO") && !p.purpose.toUpperCase().includes("VENDA") ? "LOCAÇÃO" : "AQUISIÇÃO"} IMOBILIÁRIA</h1>
+              <div class="pdf-sub">${escapeHtml(getBrokerCredentialLine())} • Imóvel: <strong>${escapeHtml(p.code)}</strong></div>
+            </div>
+            <span class="pdf-tag">PROPOSTA VINCULANTE</span>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">1. Proponente</div>
+            <div><strong>Nome / Razão Social:</strong> ${escapeHtml(clientName)} • <strong>CPF/CNPJ:</strong> ${escapeHtml(clientDoc)} • <strong>Contato:</strong> ${escapeHtml(clientPhone)}</div>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">2. Imóvel Objeto da Proposta</div>
+            <div><strong>Descrição:</strong> ${escapeHtml(p.code)} — ${escapeHtml(p.title)} (${escapeHtml(p.neighborhood)}, ${escapeHtml(p.city)}/${escapeHtml(p.uf)})</div>
+            <div><strong>Valor Anunciado:</strong> ${formatBRL(pr.askPrice)}</div>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">3. Valor Ofertado e Condições de Pagamento</div>
+            <div><strong>Valor / Validade da Oferta:</strong> <strong>${escapeHtml(offerVal)}</strong></div>
+            <div style="margin-top:5px;"><strong>Forma de Pagamento / Sinal (Arras Arts. 417–420 CC) / Garantias:</strong><br/>${escapeHtml(offerTerms)}</div>
+          </div>
+          <div class="pdf-box">
+            <div class="pdf-box-title">4. Condição Suspensiva de Auditoria Jurídica (Due Diligence — Art. 723 CC)</div>
+            <p class="pdf-clause">A concretização definitiva do negócio e liberação de valores ficam condicionadas ao aceite expresso do(a) proprietário(a) e à apresentação e aprovação das certidões negativas reais e pessoais do imóvel e dos vendedores (Due Diligence), atestando a livre e desembaraçada disponibilidade do bem.</p>
+          </div>
+          ${sigBlockHtml}
+        `;
+      }
+    }
+
+    async function printBuyerShowcaseDirect() {
+      const rec = getCurRec();
+      const p = rec.property;
+      const pr = rec.pricing;
+      const b = appVault.broker;
+      const dg = evaluatePropertyDiagnostics(rec);
+      const media = await getMediaByPropertyIDB(rec.id);
+      const publicPhotos = media.filter(m => m.category === "fotos" && (m.mimeType || "").startsWith("image/")).slice(0, 4);
+
+      const downVal = pr.askPrice * ((Number(pr.downPct) || 20) / 100);
+      const finVal = Math.max(0, pr.askPrice - downVal);
+      const itbiVal = pr.askPrice * ((Number(pr.itbiPct) || 2.5) / 100);
+      const notaryVal = pr.askPrice * ((Number(pr.notaryPct) || 2.0) / 100);
+
+      const photosHtml = publicPhotos.length
+        ? `<div class="pdf-box"><div class="pdf-box-title">Registro Fotográfico do Imóvel</div><div class="pdf-photo-grid">${publicPhotos.map(ph => `<img src="${ph.base64}" alt="Foto Imóvel" />`).join("")}</div></div>`
+        : "";
+
+      const sheet = document.getElementById("pdfDocumentSheet");
+      sheet.innerHTML = `
+        <div class="pdf-header">
+          <div>
+            <h1 class="pdf-title">${escapeHtml(p.title || "Apresentação Executiva de Imóvel")}</h1>
+            <div class="pdf-sub">📍 Bairro <strong>${escapeHtml(p.neighborhood)}</strong> — <strong>${escapeHtml(p.city)}/${escapeHtml(p.uf)}</strong> • Código: <strong>${escapeHtml(p.code)}</strong></div>
+          </div>
+          <span class="pdf-tag">${escapeHtml(p.purpose.toUpperCase())}</span>
+        </div>
+
+        <div class="pdf-grid-4">
+          <div class="pdf-kpi"><div class="pdf-kpi-lbl">Investimento</div><div class="pdf-kpi-val">${formatBRL(pr.askPrice)}</div></div>
+          <div class="pdf-kpi"><div class="pdf-kpi-lbl">Área Priv. / Total</div><div class="pdf-kpi-val">${p.areaPriv} / ${p.areaTot} m²</div></div>
+          <div class="pdf-kpi"><div class="pdf-kpi-lbl">Configuração</div><div class="pdf-kpi-val" style="font-size:9.2pt;">${escapeHtml(p.rooms || "-")}</div></div>
+          <div class="pdf-kpi"><div class="pdf-kpi-lbl">Status Financiamento</div><div class="pdf-kpi-val" style="font-size:9pt;">${escapeHtml(dg.shortBadge)}</div></div>
+        </div>
+
+        ${photosHtml}
+
+        <div class="pdf-box">
+          <div class="pdf-box-title">Diferenciais, Vagas e Itens Inclusos</div>
+          <div><strong>Vagas e Posição Solar:</strong> ${escapeHtml(p.parkingSolar || "-")}</div>
+          <div style="margin-top:4px;"><strong>Destaques do Imóvel:</strong> ${escapeHtml(p.features || "Consulte detalhes na visita presencial.")}</div>
+          <div style="margin-top:4px;"><strong>Encargos Informados:</strong> Condomínio: ${formatBRL(pr.condo)}/mês • IPTU: ${formatBRL(pr.iptu)}/ano</div>
+        </div>
+
+        <div class="pdf-box">
+          <div class="pdf-box-title">Simulação Estimada de Aquisição e Custos Cartorários (${escapeHtml(p.city)}/${escapeHtml(p.uf)})</div>
+          <table class="pdf-table">
+            <thead><tr><th>Item Simulado</th><th>Referência</th><th>Valor Estimado</th></tr></thead>
+            <tbody>
+              <tr><td>Entrada Sugerida</td><td>${pr.downPct}% do valor</td><td><strong>${formatBRL(downVal)}</strong></td></tr>
+              <tr><td>Saldo Financiável (Sujeito à aprovação de crédito)</td><td>${100 - pr.downPct}%</td><td>${formatBRL(finVal)}</td></tr>
+              <tr><td>ITBI Municipal Estimado</td><td>~${pr.itbiPct}% (verificar prefeitura local)</td><td>${formatBRL(itbiVal)}</td></tr>
+              <tr><td>Escritura + Registro de Imóveis</td><td>~${pr.notaryPct}% (tabela estadual estimada)</td><td>${formatBRL(notaryVal)}</td></tr>
+            </tbody>
+          </table>
+          <div style="font-size:7.4pt; color:#64748b; margin-top:5px;">* Valores sujeitos a alteração sem aviso prévio e confirmação junto às instituições financeiras, prefeitura municipal e cartório competente. Endereço exato fornecido mediante agendamento de visita acompanhada.</div>
+        </div>
+
+        <div class="pdf-box" style="background:#f0fdfa; border-color:#0f766e;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-weight:900; font-size:10.5pt; color:#0f172a;">Atendimento & Agendamento de Visitas: ${escapeHtml(b.name)}</div>
+              <div style="font-size:8.5pt; color:#0f766e; font-weight:700;">${escapeHtml(getBrokerCredentialLine())}</div>
+            </div>
+            <div style="text-align:right; font-weight:800; font-size:9.5pt;">
+              ${b.phone ? "📱 WhatsApp: " + escapeHtml(b.phone) : ""}
+            </div>
+          </div>
+        </div>
+      `;
+      window.print();
+    }
+
+    function printInternalDossier() {
+      if (!isUnlocked) {
+        openUnlockModal("Valide sua Senha Master para imprimir o Dossiê Interno Confidencial.");
+        return;
+      }
+      const rec = getCurRec();
+      const p = rec.property;
+      const pr = rec.pricing;
+      const dg = evaluatePropertyDiagnostics(rec);
+      const sheet = document.getElementById("pdfDocumentSheet");
+
+      const chkRows = (rec.captureChecklist || []).map(c =>
+        `<tr><td>${c.checked ? "✅ OK" : "⬜ Pend."}</td><td><strong>${escapeHtml(c.label)}</strong>${c.note ? "<br/><em>Nota: " + escapeHtml(c.note) + "</em>" : ""}</td></tr>`
+      ).join("");
+
+      sheet.innerHTML = `
+        <div class="pdf-header">
+          <div>
+            <h1 class="pdf-title">DOSSIÊ INTERNO CONFIDENCIAL — ${escapeHtml(p.code)}</h1>
+            <div class="pdf-sub">Uso exclusivo do Corretor ${escapeHtml(appVault.broker.name)} (Contém dados protegidos pela LGPD)</div>
+          </div>
+          <span class="pdf-tag">${escapeHtml(dg.shortBadge)}</span>
+        </div>
+        <div class="pdf-box">
+          <div class="pdf-box-title">Dados Confidenciais do Imóvel e Proprietário</div>
+          <div><strong>Proprietário:</strong> ${escapeHtml(p.ownerName)} • CPF: ${escapeHtml(p.ownerDoc)} • Tel: ${escapeHtml(p.ownerPhone)}</div>
+          <div><strong>Estado Civil / Cônjuge:</strong> ${escapeHtml(p.marital)} ${p.spouse ? "— " + escapeHtml(p.spouse) : ""}</div>
+          <div><strong>Endereço Exato:</strong> ${escapeHtml(p.address)} — ${escapeHtml(p.neighborhood)} — ${escapeHtml(p.city)}/${escapeHtml(p.uf)}</div>
+          <div><strong>Matrícula:</strong> ${escapeHtml(p.matricula)} • <strong>Ocupação:</strong> ${escapeHtml(p.occupancy)}</div>
+          <div><strong>Líquido Proprietário:</strong> ${formatBRL(pr.netOwner)} | <strong>Anúncio:</strong> ${formatBRL(pr.askPrice)} | <strong>Comissão (${pr.commPct}%):</strong> ${formatBRL(pr.askPrice * (pr.commPct / 100))}</div>
+        </div>
+        <div class="pdf-box">
+          <div class="pdf-box-title">Auditoria de Vistoria (${dg.chkDone}/${dg.chkTotal}) & Due Diligence (${dg.ddPct}%)</div>
+          <table class="pdf-table"><thead><tr><th style="width:70px;">Status</th><th>Verificação</th></tr></thead><tbody>${chkRows}</tbody></table>
+        </div>
+      `;
+      window.print();
+    }
+
+    // =========================================================================
+    // AGENDA GOOGLE CALENDAR & WHATSAPP RÁPIDO
+    // =========================================================================
+    async function saveVisitAndScheduleCalendar(pushCalendar) {
+      const rec = getCurRec();
+      const p = rec.property;
+      const kind = document.getElementById("calEventKind").value;
+      const dt = document.getElementById("calDateTime").value;
+      const name = document.getElementById("calContactName").value.trim() || p.ownerName || "Cliente";
+      const phone = document.getElementById("calContactPhone").value.trim() || p.ownerPhone || "";
+      const notes = document.getElementById("calNotes").value.trim();
+
+      if (!dt) { showToast("Escolha a data e hora do evento.", true); return; }
+
+      rec.visits.push({
+        id: "vis_" + Date.now(),
+        date: dt,
+        kind,
+        clientName: name,
+        clientDoc: "",
+        clientPhone: phone,
+        notes,
+        signed: false
+      });
+      appVault.localDirty = true;
+      persistVault();
+      renderDocsTab();
+
+      const url = getWebhookUrl();
+      const authKey = sessionMasterKey || getSavedDeviceKey();
+      if (pushCalendar && url && authKey && navigator.onLine) {
+        try {
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "schedule_calendar",
+              masterKey: authKey,
+              title: `[ImobPro ${p.code}] ${kind} — ${name}`,
+              startIso: dt,
+              durationMin: 45,
+              location: `${p.address || p.neighborhood}, ${p.city} - ${p.uf}`,
+              description: `Imóvel: ${p.code} (${p.title})\nContato: ${name} (${phone})\nNotas: ${notes}`
+            }),
+            redirect: "follow"
+          });
+          const rj = JSON.parse(await resp.text());
+          if (rj.status === "ok") {
+            showToast("📅 Visita salva e agendada no seu Google Calendar com lembrete!");
+            return;
+          }
+        } catch (e) {}
+      }
+      showToast("✅ Registro salvo no imóvel! Use 'Abrir Google Agenda Direto' se quiser salvar sem webhook.");
+    }
+
+    function openGoogleCalendarWebLink() {
+      const rec = getCurRec();
+      const p = rec.property;
+      const kind = document.getElementById("calEventKind").value;
+      const dtVal = document.getElementById("calDateTime").value;
+      const name = document.getElementById("calContactName").value.trim() || p.ownerName || "Cliente";
+      const notes = document.getElementById("calNotes").value.trim();
+      const start = dtVal ? new Date(dtVal) : new Date(Date.now() + 86400000);
+      const end = new Date(start.getTime() + 45 * 60000);
+      const fmt = d => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+      const gUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`[ImobPro ${p.code}] ${kind} - ${name}`)}&dates=${fmt(start)}/${fmt(end)}&details=${encodeURIComponent(`Imóvel: ${p.title}\nNotas: ${notes}`)}&location=${encodeURIComponent(`${p.neighborhood}, ${p.city}-${p.uf}`)}`;
+      window.open(gUrl, "_blank", "noopener");
+    }
+
+    function cleanPhoneBR(ph) {
+      const digits = String(ph || "").replace(/\D/g, "");
+      if (!digits) return "";
+      return digits.startsWith("55") ? digits : ("55" + digits);
+    }
+
+    function quickWhatsAppOwner() {
+      const p = getCurRec().property;
+      const num = cleanPhoneBR(p.ownerPhone);
+      if (!num) {
+        showToast("Cadastre o WhatsApp do proprietário na aba Captação.", true);
+        switchTab("capture");
+        return;
+      }
+      const msg = `Olá, ${p.ownerName || "tudo bem"}? Aqui é o ${appVault.broker.name}, referente ao seu imóvel no bairro ${p.neighborhood} (${p.city}/${p.uf}). Tudo ótimo por aí?`;
+      window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    }
+
+    function sendWhatsAppToSelectedContact() {
+      const p = getCurRec().property;
+      const ph = document.getElementById("calContactPhone").value || p.ownerPhone;
+      const nm = document.getElementById("calContactName").value || p.ownerName || "";
+      const num = cleanPhoneBR(ph);
+      if (!num) { showToast("Informe o número de WhatsApp do contato.", true); return; }
+      const msg = `Olá${nm ? ", " + nm : ""}! Aqui é o ${appVault.broker.name} (${appVault.broker.cityBase}/${appVault.broker.ufBase}). Confirmo nosso horário referente ao imóvel ${p.code} (${p.neighborhood})?`;
+      window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    }
+
+    // MODAL DE ROTEIROS ANTI-INVASIVOS
+    function openScriptsModal() {
+      const p = getCurRec().property;
+      const b = appVault.broker;
+      const owner = p.ownerName ? p.ownerName.split(" ")[0] : "Proprietário(a)";
+      const scripts = [
+        {
+          title: "1️⃣ Primeiro Contato (OLX / Zap / Placa — Quebra de Gelo sem Pressão)",
+          text: `Olá, ${owner}, tudo bem? Meu nome é ${b.name}, atuo no mercado imobiliário aqui em ${p.city}/${p.uf}. Vi o anúncio do seu imóvel no bairro ${p.neighborhood || "da região"} e gostei bastante da localização. Ele ainda está disponível?`
+        },
+        {
+          title: "2️⃣ Proposta Consultiva (Após ele responder 'Sim')",
+          text: `Que ótimo, ${owner}! Eu trabalho focado justamente nessa região de ${p.city}. Posso te fazer uma pergunta sincera? Você aceita parceria com profissional para filtrar curiosos e trabalhar financiamento/divulgação qualificada, ou prefere tentar vender direto por enquanto?`
+        },
+        {
+          title: "3️⃣ Plantando a Semente de 30 Dias (Se ele quiser tentar sozinho)",
+          text: `Super entendo e torço para que faça um ótimo negócio! Se sentir que está perdendo tempo com curiosos ou precisar de apoio na análise de financiamento/documentação, salva meu contato. Posso te mandar um oi daqui a uns 30 dias só para saber se já vendeu?`
+        },
+        {
+          title: "4️⃣ Contorno da Objeção de Comissão ('Quero o valor limpo na mão')",
+          text: `Fica tranquilo(a) quanto a isso, ${owner}. Trabalhamos sobre o valor líquido que você quer receber, calculando os honorários 'por dentro' dentro da realidade de mercado de ${p.city}, sem tirar do valor limpo combinado. E você só remunera se eu efetivamente trouxer o comprador e concretizar a venda. Qual dia fica bom essa semana para eu conhecer o imóvel em 15 minutinhos?`
+        }
+      ];
+
+      document.getElementById("scriptsModalBody").innerHTML = scripts.map((sc, i) => `
+        <div class="kpi-box">
+          <div style="font-weight:800; font-size:0.86rem; color:var(--accent); margin-bottom:6px;">${sc.title}</div>
+          <div style="font-size:0.82rem; color:#e2e8f0; background:var(--bg-input); padding:9px 11px; border-radius:8px; border:1px solid var(--border);">${escapeHtml(sc.text)}</div>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="navigator.clipboard.writeText(${JSON.stringify(sc.text).replace(/"/g, '&quot;')}); showToast('📋 Roteiro copiado!');">📋 Copiar Texto</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="sendScriptViaWhatsApp(${i})">💬 Enviar p/ Proprietário</button>
+          </div>
+        </div>
+      `).join("");
+      window._currentScripts = scripts;
+      document.getElementById("modalScripts").classList.add("open");
+    }
+
+    function sendScriptViaWhatsApp(idx) {
+      const p = getCurRec().property;
+      const num = cleanPhoneBR(p.ownerPhone);
+      const txt = (window._currentScripts && window._currentScripts[idx]) ? window._currentScripts[idx].text : "";
+      if (!num) {
+        navigator.clipboard.writeText(txt);
+        showToast("📋 Texto copiado! (Cadastre o telefone do proprietário para abrir direto no WhatsApp).");
+        return;
+      }
+      window.open(`https://wa.me/${num}?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+    }
+
+    function closeScriptsModal() {
+      document.getElementById("modalScripts").classList.remove("open");
+    }
+
+    // =========================================================================
+    // ABA 6: NUVEM GOOGLE (PUSH / PULL RELACIONAL VIA POST), SNAPSHOTS E EXCEL
+    // =========================================================================
+    function renderCloudTab() {
+      const whInp = document.getElementById("cloudWebhookInput");
+      if (whInp) whInp.value = getWebhookUrl();
+      const syncLbl = document.getElementById("cloudLastSyncLabel");
+      if (syncLbl) syncLbl.textContent = appVault.lastSyncLabel || "";
+
+      const snaps = loadSnapshots();
+      const sel = document.getElementById("snapshotSelect");
+      if (sel) {
+        sel.innerHTML = snaps.length
+          ? snaps.map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join("")
+          : `<option value="">Nenhum snapshot local criado</option>`;
+      }
+
+      const logs = loadAudit();
+      const box = document.getElementById("auditLogBox");
+      if (box) {
+        box.innerHTML = logs.length
+          ? logs.map(l => `<div style="padding:4px 0; border-bottom:1px solid rgba(51,65,85,0.35);"><strong style="color:var(--accent);">[${escapeHtml(l.type)}]</strong> ${escapeHtml(l.at)} — ${escapeHtml(l.detail)}</div>`).join("")
+          : `<div>Eventos de sincronização, uploads no Drive e exclusões aparecerão aqui.</div>`;
+      }
+    }
+
+    function updateCloudWebhookUrl() {
+      if (!isUnlocked) return;
+      setWebhookUrl(document.getElementById("cloudWebhookInput").value);
+      applyLockUI();
+      showToast("☁️ URL do Google Apps Script salva localmente neste aparelho!");
+    }
+
+    async function pushToCloudInternal(authKey, lockAfter = true) {
+      const url = getWebhookUrl();
+      if (!url) {
+        if (lockAfter) {
+          isUnlocked = false;
+          sessionMasterKey = null;
+          renderAll();
+        }
+        showToast("💾 Salvo localmente! (Cole a URL /exec na aba Nuvem quando quiser conectar à Planilha).");
+        return;
+      }
+      showToast("☁️ Sincronizando carteira com o Google Planilhas...");
+      try {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "push",
+            masterKey: authKey,
+            activePropertyId: appVault.activePropertyId,
+            broker: appVault.broker,
+            propertiesVault: appVault.propertiesVault
+          }),
+          redirect: "follow"
+        });
+        const rj = JSON.parse(await resp.text());
+        if (rj.status === "error") {
+          showToast("❌ Recusado pelo servidor: " + (rj.message || "Senha inválida"), true);
+          return;
+        }
+        appVault.localDirty = false;
+        appVault.visitInProgress = false;
+        appVault.lastSyncLabel = "Última sincronização com Google Planilhas: " + new Date().toLocaleString("pt-BR");
+        createManualSnapshot("Push automático na Planilha", true);
+        appendAudit("CLOUD_PUSH", `Sincronizou ${Object.keys(appVault.propertiesVault).length} imóvel(is) com o Google Sheets.`);
+        persistVault();
+        if (lockAfter) {
+          isUnlocked = false;
+          sessionMasterKey = null;
+        }
+        renderAll();
+        showToast("✅ Carteira salva no Google Planilhas com sucesso!");
+      } catch (err) {
+        showToast("💾 Salvo no aparelho (sem conexão com o Google no momento).", true);
+      }
+    }
+
+    async function saveCloudAndLock() {
+      if (!isUnlocked || !sessionMasterKey) {
+        openUnlockModal("Valide sua Senha Master para sincronizar com a Planilha Google.");
+        return;
+      }
+      await pushToCloudInternal(sessionMasterKey, true);
+    }
+
+    async function pullFromCloud(silent = false) {
+      if (!silent && !isUnlocked) {
+        openUnlockModal("Valide sua Senha Master para puxar os dados da Planilha.");
+        return;
+      }
+      const url = getWebhookUrl();
+      const authKey = sessionMasterKey || getSavedDeviceKey();
+      if (!url || !authKey) {
+        if (!silent) showToast("Configure a URL /exec do Google Apps Script primeiro.", true);
+        return;
+      }
+      try {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "pull", masterKey: authKey }),
+          redirect: "follow"
+        });
+        const rj = JSON.parse(await resp.text());
+        if (rj.status === "ok" && rj.data && rj.data.propertiesVault) {
+          createManualSnapshot("Antes de Pull da Planilha", true);
+          appVault.broker = Object.assign({}, appVault.broker, rj.data.broker || {});
+          appVault.propertiesVault = rj.data.propertiesVault;
+          appVault.activePropertyId = rj.data.activePropertyId || Object.keys(appVault.propertiesVault)[0];
+          appVault.localDirty = false;
+          appVault.lastSyncLabel = "Carregado da Planilha em " + new Date().toLocaleString("pt-BR");
+          persistVault();
+          renderAll();
+          if (!silent) showToast("✅ Carteira atualizada a partir do Google Planilhas!");
+        } else if (!silent) {
+          showToast("Nenhum dado remoto encontrado ainda; faça seu primeiro Push.", true);
+        }
+      } catch (err) {
+        if (!silent) showToast("Não foi possível conectar ao Google Planilhas agora.", true);
+      }
+    }
+
+    // Snapshots & Auditoria
+    function loadSnapshots() {
+      try { return JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || "[]"); } catch (e) { return []; }
+    }
+    function createManualSnapshot(reason = "Snapshot", silent = false) {
+      const arr = loadSnapshots();
+      arr.unshift({
+        id: "snp_" + Date.now(),
+        label: `${new Date().toLocaleString("pt-BR")} • ${reason}`,
+        vaultCopy: JSON.parse(JSON.stringify(appVault))
+      });
+      if (arr.length > 20) arr.length = 20;
+      try { localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(arr)); } catch (e) {}
+      renderCloudTab();
+      if (!silent) showToast("📸 Snapshot de recuperação criado!");
+    }
+    function restoreSelectedSnapshot() {
+      if (!isUnlocked) return;
+      const id = document.getElementById("snapshotSelect").value;
+      const found = loadSnapshots().find(s => s.id === id);
+      if (!found) return;
+      appVault = found.vaultCopy;
+      persistVault();
+      appendAudit("RESTORE", `Restaurou snapshot: ${found.label}`);
+      renderAll();
+      showToast("♻️ Carteira restaurada com sucesso!");
+    }
+    function loadAudit() {
+      try { return JSON.parse(localStorage.getItem(AUDIT_KEY) || "[]"); } catch (e) { return []; }
+    }
+    function appendAudit(type, detail) {
+      const arr = loadAudit();
+      arr.unshift({ at: new Date().toLocaleString("pt-BR"), type, detail });
+      if (arr.length > 60) arr.length = 60;
+      try { localStorage.setItem(AUDIT_KEY, JSON.stringify(arr)); } catch (e) {}
+    }
+
+    // Exportações .XLS, .CSV e .JSON
+    function triggerDownload(blob, filename) {
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = u; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    }
+
+    function exportFullVaultJSON() {
+      if (!isUnlocked) return;
+      const data = JSON.stringify({ app: "ImobPro_EmanuelQuirino_V1", exportedAt: new Date().toISOString(), vault: appVault }, null, 2);
+      triggerDownload(new Blob([data], { type: "application/json" }), `ImobPro-Carteira-Backup-${new Date().toISOString().slice(0, 10)}.json`);
+      showToast("📦 Backup .JSON completo exportado!");
+    }
+
+    function importFullVaultJSON(ev) {
+      if (!isUnlocked) { ev.target.value = ""; return; }
+      const f = ev.target.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const incoming = parsed.vault || parsed;
+          if (!incoming.propertiesVault) throw new Error("Inválido");
+          createManualSnapshot("Antes de importar JSON", true);
+          appVault = Object.assign({}, DEFAULT_VAULT, incoming);
+          persistVault();
+          renderAll();
+          showToast("✅ Carteira restaurada do arquivo JSON!");
+        } catch (err) {
+          showToast("❌ Arquivo JSON inválido.", true);
+        }
+        ev.target.value = "";
+      };
+      rd.readAsText(f);
+    }
+
+    function exportPortfolioCSV() {
+      if (!isUnlocked) return;
+      const rows = [["Codigo", "Etapa", "Finalidade", "Tipo", "Cidade", "UF", "Bairro", "Area_Priv_m2", "Liquido_Dono_R$", "Valor_Anuncio_R$", "Comissao_%", "Minha_Parte_R$", "Semaforo_Financiamento", "Proprietario", "WhatsApp"]];
+      Object.values(appVault.propertiesVault).forEach(r => {
+        const p = r.property, pr = r.pricing, dg = evaluatePropertyDiagnostics(r);
+        const comm = (Number(pr.askPrice) || 0) * ((Number(pr.commPct) || 6) / 100);
+        const myCut = comm * ((Number(pr.brokerSharePct) || 100) / 100);
+        rows.push([p.code, p.stage, p.purpose, p.type, p.city, p.uf, p.neighborhood, p.areaPriv, pr.netOwner, pr.askPrice, pr.commPct, Math.round(myCut), dg.shortBadge, p.ownerName, p.ownerPhone]);
+      });
+      const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+      triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8;" }), `ImobPro-Carteira-${new Date().toISOString().slice(0, 10)}.csv`);
+      showToast("📄 Planilha .CSV (UTF-8) exportada!");
+    }
+
+    function escapeXml(s) { return escapeHtml(s).replace(/'/g, "&apos;"); }
+
+    function exportPortfolioXLS() {
+      if (!isUnlocked) return;
+      let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">`;
+      xml += `<Worksheet ss:Name="Carteira_Imoveis"><Table><Row><Cell><Data ss:Type="String">Código</Data></Cell><Cell><Data ss:Type="String">Etapa</Data></Cell><Cell><Data ss:Type="String">Cidade/UF</Data></Cell><Cell><Data ss:Type="String">Bairro</Data></Cell><Cell><Data ss:Type="String">Título</Data></Cell><Cell><Data ss:Type="String">Líquido Proprietário</Data></Cell><Cell><Data ss:Type="String">Valor Anúncio</Data></Cell><Cell><Data ss:Type="String">Comissão %</Data></Cell><Cell><Data ss:Type="String">Diagnóstico</Data></Cell><Cell><Data ss:Type="String">Proprietário</Data></Cell><Cell><Data ss:Type="String">WhatsApp</Data></Cell></Row>`;
+      Object.values(appVault.propertiesVault).forEach(r => {
+        const p = r.property, pr = r.pricing, dg = evaluatePropertyDiagnostics(r);
+        xml += `<Row><Cell><Data ss:Type="String">${escapeXml(p.code)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(p.stage)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(p.city + "/" + p.uf)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(p.neighborhood)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(p.title)}</Data></Cell><Cell><Data ss:Type="Number">${Number(pr.netOwner) || 0}</Data></Cell><Cell><Data ss:Type="Number">${Number(pr.askPrice) || 0}</Data></Cell><Cell><Data ss:Type="Number">${Number(pr.commPct) || 0}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(dg.shortBadge)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(p.ownerName)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(p.ownerPhone)}</Data></Cell></Row>`;
+      });
+      xml += `</Table></Worksheet>`;
+
+      xml += `<Worksheet ss:Name="Due_Diligence"><Table><Row><Cell><Data ss:Type="String">Código Imóvel</Data></Cell><Cell><Data ss:Type="String">Grupo</Data></Cell><Cell><Data ss:Type="String">Certidão / Item</Data></Cell><Cell><Data ss:Type="String">Status</Data></Cell></Row>`;
+      Object.values(appVault.propertiesVault).forEach(r => {
+        (r.dueDiligence || []).forEach(d => {
+          xml += `<Row><Cell><Data ss:Type="String">${escapeXml(r.property.code)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(d.group)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(d.label)}</Data></Cell><Cell><Data ss:Type="String">${d.checked ? "AUDITADO" : "PENDENTE"}</Data></Cell></Row>`;
+        });
+      });
+      xml += `</Table></Worksheet>`;
+
+      xml += `<Worksheet ss:Name="Visitas_Termos"><Table><Row><Cell><Data ss:Type="String">Código Imóvel</Data></Cell><Cell><Data ss:Type="String">Data</Data></Cell><Cell><Data ss:Type="String">Tipo</Data></Cell><Cell><Data ss:Type="String">Cliente</Data></Cell><Cell><Data ss:Type="String">Telefone</Data></Cell><Cell><Data ss:Type="String">Notas</Data></Cell></Row>`;
+      Object.values(appVault.propertiesVault).forEach(r => {
+        (r.visits || []).forEach(v => {
+          xml += `<Row><Cell><Data ss:Type="String">${escapeXml(r.property.code)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.date)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.kind)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.clientName)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.clientPhone)}</Data></Cell><Cell><Data ss:Type="String">${escapeXml(v.notes)}</Data></Cell></Row>`;
+        });
+      });
+      xml += `</Table></Worksheet></Workbook>`;
+
+      triggerDownload(new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" }), `ImobPro-Relatorio-${new Date().toISOString().slice(0, 10)}.xls`);
+      showToast("📗 Pasta .XLS (3 abas) exportada!");
+    }
+
+    // PWA & Inicialização
+    let deferredInstallPrompt = null;
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js?v=1").catch(() => {});
+      });
+    }
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById("btnInstallPwa");
+      if (btn) btn.style.display = "inline-flex";
+    });
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+    }
+
+    document.addEventListener("click", ev => {
+      const listEl = document.getElementById("propDropdownList");
+      const wrap = document.getElementById("propBarWrap");
+      if (listEl && listEl.classList.contains("open")) {
+        if ((!wrap || !wrap.contains(ev.target)) && !listEl.contains(ev.target)) {
+          listEl.classList.remove("open");
+        }
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      syncHeaderOffset();
+      window.addEventListener("resize", () => {
+        syncHeaderOffset();
+        resizeAllSigCanvases();
+      });
+      if (window.ResizeObserver) new ResizeObserver(syncHeaderOffset).observe(document.getElementById("mainHeader"));
+      initSignaturePad("sigClientCanvas", null);
+      initSignaturePad("sigBrokerCanvas", BROKER_SIG_KEY);
+      renderAll();
+    });
+  </script>
+</body>
+</html>
